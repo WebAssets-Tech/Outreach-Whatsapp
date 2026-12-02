@@ -197,12 +197,28 @@ cp .env.example .env
   - `DATABASE_URL="mysql://DB_USER:URL_ENCODED_PASS@127.0.0.1:3306/whatsapp_ovowpp"`
 
 ### 4. Database, Seeding & Laravel Optimization
+Choose **one** database initialization path:
+
+- **Option A — Fresh database (migrations + seeders):**
+  ```bash
+  cd /var/www/outreach/core
+  php artisan migrate --force
+  php artisan db:seed --force
+  php artisan db:seed --class=OutReachBrandSeeder --force
+  ```
+- **Option B — Importing an existing/local `.sql` database dump:**
+  1. Import your `.sql` dump into the single production MySQL database and verify `DB_*` credentials in `core/.env`.
+  2. Create the installer lock file (`core/storage/installed` is excluded from Git) so the app skips `/install`:
+     ```bash
+     cd /var/www/outreach/core
+     echo "Installed: $(date)" > storage/installed
+     ```
+
+Then set ownership (on aaPanel use `www:www`; on Ubuntu/Debian Apache/Nginx use `www-data:www-data`) and optimize caches:
 ```bash
-cd /var/www/outreach/core
-php artisan migrate --force
-php artisan db:seed --force
-php artisan db:seed --class=OutReachBrandSeeder --force
-php artisan optimize
+chown -R www:www core/storage core/bootstrap/cache core/.env assets/uploads
+chmod -R 775 core/storage core/bootstrap/cache assets/uploads
+cd core && php artisan optimize:clear && php artisan optimize
 
 cd /var/www/outreach/whatsapp-server
 npx prisma generate
