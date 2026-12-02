@@ -218,7 +218,8 @@ Then set ownership (on aaPanel use `www:www`; on Ubuntu/Debian Apache/Nginx use 
 ```bash
 chown -R www:www core/storage core/bootstrap/cache core/.env assets/uploads
 chmod -R 775 core/storage core/bootstrap/cache assets/uploads
-cd core && php artisan optimize:clear && php artisan optimize
+cd core && php artisan optimize:clear && php artisan config:cache && php artisan view:cache
+chown -R www:www storage bootstrap/cache
 
 cd /var/www/outreach/whatsapp-server
 npx prisma generate
