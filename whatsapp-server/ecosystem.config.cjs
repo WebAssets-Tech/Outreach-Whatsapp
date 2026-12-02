@@ -15,11 +15,9 @@ module.exports = {
             max_restarts: 10,
             restart_delay: 4000,
 
-            // Environment — production values
+            // Environment — production values (HOST and PORT are read from .env)
             env_production: {
                 NODE_ENV: 'production',
-                HOST: '127.0.0.1',
-                PORT: 3010,
                 STORE_TYPE: 'database',
                 MAX_RETRIES: -1,
                 RECONNECT_INTERVAL: 5000,
@@ -28,11 +26,9 @@ module.exports = {
                 LOG_LEVEL: 'warn',
             },
 
-            // Environment — local development
+            // Environment — local development (HOST and PORT are read from .env)
             env_development: {
                 NODE_ENV: 'development',
-                HOST: '127.0.0.1',
-                PORT: 3010,
                 STORE_TYPE: 'database',
                 LOG_LEVEL: 'info',
             },
