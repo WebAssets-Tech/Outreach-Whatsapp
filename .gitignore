@@ -1,0 +1,76 @@
+# Node dependencies (never commit node_modules anywhere)
+node_modules/
+**/node_modules/
+
+# Composer dependencies (installed via `composer install`)
+core/vendor/
+
+# WhatsApp server lockfiles (installed via `npm install`)
+whatsapp-server/package-lock.json
+whatsapp-server/yarn.lock
+whatsapp-server/bun.lock
+
+# Environment files & private keys (copy from *.env.example per server)
+.env
+.env.*
+!.env.example
+core/.env
+core/.env.*
+!core/.env.example
+whatsapp-server/.env
+whatsapp-server/.env.*
+!whatsapp-server/.env.example
+core/storage/*.key
+core/auth.json
+
+# Installation lock & runtime cache/sessions/logs
+core/storage/installed
+core/storage/logs/*
+!core/storage/logs/.gitignore
+core/storage/framework/cache/data/*
+core/storage/framework/sessions/*
+!core/storage/framework/sessions/.gitignore
+core/storage/framework/views/*
+!core/storage/framework/views/.gitignore
+core/storage/app/public/*
+!core/storage/app/public/.gitignore
+core/storage/app/temp/*
+core/bootstrap/cache/*.php
+core/public/build
+core/public/hot
+core/public/storage
+
+# WhatsApp microservice runtime data, auth sessions & logs
+whatsapp-server/sessions/*
+!whatsapp-server/sessions/.gitignore
+whatsapp-server/logs/
+whatsapp-server/*.log
+whatsapp-server/*.data.json
+whatsapp-server/generated/prisma/
+whatsapp-server/prisma/migrations/
+whatsapp-server/debug/
+whatsapp-server/check-*.js
+
+# Runtime user uploads & test artifacts
+assets/uploads/wa_web/
+core/.phpunit.cache/
+.phpunit.result.cache
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Misc third-party stub, OS & IDE files
+readme!.html
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.fleet/
+*.swp
+*.swo
+*~
+*.tmp
+*.temp

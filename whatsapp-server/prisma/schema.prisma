@@ -1,0 +1,92 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-1.0.x", "debian-openssl-3.0.x", "darwin-arm64", "windows"]
+}
+
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  pkId      Int      @id @default(autoincrement())
+  sessionId String
+  id        String
+  data      String   @db.LongText
+
+  @@unique([sessionId, id], map: "unique_id_per_session_id_1")
+  @@index([sessionId])
+  @@map("wa-sessions")
+}
+
+model Chat {
+  pkId                  Int      @id @default(autoincrement())
+  sessionId             String
+  id                    String
+  pnJid                 String?
+  lidJid                String?
+  conversationTimestamp BigInt?
+  unreadCount           Int?
+  readOnly              Boolean? @default(false)
+  endOfHistoryTransfer  Boolean? @default(false)
+  ephemeralExpiration   Int?
+  ephemeralSettingTimestamp BigInt?
+  disappearingMode      String?
+  lastMsgTimestamp      BigInt?
+  name                  String?
+  notSpam               Boolean? @default(false)
+  archived              Boolean? @default(false)
+  pinned                BigInt?
+  muteEndTime           BigInt?
+  lastUpdated           BigInt?
+  description           String? @db.VarChar(128)
+  picture               String?  @db.VarChar(128)
+  auto_reply_enabled    Boolean? @default(true)
+  badge_id              Int?
+  wlc_mgs_send_at       BigInt?
+
+
+  @@unique([sessionId, id], map: "unique_id_per_session_id_2")
+  @@index([sessionId])
+  @@map("wa-chats")
+}
+
+model Message {
+  pkId         Int      @id @default(autoincrement())
+  sessionId    String
+  remoteJid    String
+  id           String
+  agentId      String?
+  chatId       String?
+  fromMe       Boolean?
+  pushName     String?
+  broadcast    Boolean?
+  message      Json?
+  messageType  String?
+  messageTimestamp BigInt?
+  participant  String?
+  status       String?
+  reaction     String?
+
+  @@unique([sessionId, remoteJid, id])
+  @@index([sessionId])
+  @@map("wa-messages")
+}
+
+model Contact {
+  pkId         Int      @id @default(autoincrement())
+  sessionId    String
+  id           String
+  lid          String?
+  phoneNumber  String?
+  name         String?
+  notify       String?
+  verifiedName String?
+  imgUrl       String?
+  status       String?
+
+  @@unique([sessionId, id], map: "unique_id_per_session_id_3")
+  @@index([sessionId])
+  @@map("wa-contacts")
+}

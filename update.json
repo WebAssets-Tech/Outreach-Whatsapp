@@ -1,0 +1,6 @@
+{
+    "product": "ovowpp",
+    "version": "2.5",
+    "min_version": "2.4",
+    "migrations": ["updates/v2_5_0"]
+}

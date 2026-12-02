@@ -1,0 +1,75 @@
+import {
+    isSessionExists,
+    createSession,
+    getSession,
+    getListSessions,
+    deleteSession,
+    getLiveSessionState,
+    reviveSession,
+    hasRegisteredCreds,
+} from './../whatsapp.js'
+import response from './../response.js'
+
+const find = (req, res) => {
+    response(res, 200, true, 'Session found.')
+}
+
+const status = (req, res) => {
+    const state = getLiveSessionState(res.locals.sessionId)
+    response(res, 200, true, '', { status: state })
+}
+
+const add = (req, res) => {
+    const { id, typeAuth, phoneNumber } = req.body
+
+    if (isSessionExists(id)) {
+        return response(res, 409, false, 'Session already exists, please use another id.')
+    }
+
+    if (!['qr', 'code'].includes(typeAuth) && typeAuth !== undefined) {
+        return response(res, 400, false, 'typeAuth must be qr or code.')
+    }
+
+    const usePairingCode = typeAuth === 'code'
+
+    if (usePairingCode && !phoneNumber) {
+        return response(res, 400, false, 'phoneNumber is required.')
+    }
+
+    createSession(id, res, { usePairingCode, phoneNumber, allowQr: true })
+}
+
+const del = async (req, res) => {
+    const { id } = req.params
+    const session = getSession(id)
+    try {
+        session?.ev?.removeAllListeners('connection.update')
+        await session?.logout()
+        session?.end()
+        session?.ws?.close()
+    } catch {
+    } finally {
+        await deleteSession(id)
+    }
+
+    response(res, 200, true, 'The session has been successfully deleted.')
+}
+
+const list = (req, res) => {
+    response(res, 200, true, 'Session list', getListSessions())
+}
+
+const restart = async (req, res) => {
+    const { id } = req.params
+    const registered = await hasRegisteredCreds(id)
+    createSession(id, null, { usePairingCode: false, phoneNumber: '', allowQr: !registered })
+    response(res, 200, true, 'Session restart initiated.', { hasCredentials: registered })
+}
+
+const revive = async (req, res) => {
+    const { id } = req.params
+    const result = await reviveSession(id)
+    response(res, 200, true, result.revived ? 'Session revival initiated.' : 'Session checked.', result)
+}
+
+export { find, status, add, del, list, restart, revive }

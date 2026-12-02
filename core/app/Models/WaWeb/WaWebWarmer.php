@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Models\WaWeb;
+
+use Illuminate\Database\Eloquent\Model;
+
+class WaWebWarmer extends Model
+{
+    protected $table   = 'wa-web-warmers';
+    protected $guarded = ['id'];
+
+    protected $casts = [
+        'device_ids'    => 'array',
+        'messages_json' => 'array',
+        'is_active'     => 'boolean',
+        'last_run_at'   => 'datetime',
+    ];
+}
