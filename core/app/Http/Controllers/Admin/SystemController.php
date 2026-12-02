@@ -523,7 +523,7 @@ class SystemController extends Controller
     private function describeUnwritable(array $blocked): string
     {
         $shown = array_map(
-            fn ($path) => $path === '' ? 'the main OvoWPP folder' : $path,
+            fn ($path) => $path === '' ? 'the main OutReach folder' : $path,
             array_slice($blocked, 0, 5)
         );
         $more = count($blocked) - count($shown);
@@ -531,7 +531,7 @@ class SystemController extends Controller
         return 'The update was not applied because the web server cannot create files in: '
             . implode(', ', $shown)
             . ($more > 0 ? ' (and ' . $more . ' more)' : '')
-            . '. Nothing has been changed. Give the web server user ownership of the OvoWPP folder'
-            . ' (for example: chown -R www:www /path/to/ovowpp) and upload the package again.';
+            . '. Nothing has been changed. Give the web server user ownership of the OutReach folder'
+            . ' (for example: chown -R www:www /path/to/outreach) and upload the package again.';
     }
 }

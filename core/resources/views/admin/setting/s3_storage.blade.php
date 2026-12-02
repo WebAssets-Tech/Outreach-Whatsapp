@@ -100,12 +100,6 @@
     </div>
 @endsection
 
-@push('breadcrumb-plugins')
-    <a href="https://docs.ovosolution.com/ovowpp/" target="_blank" class="btn btn-outline--success">
-        <i class="las la-info"></i> @lang('Documentations')
-    </a>
-@endpush
-
 @push('script')
     <script>
         (function($) {

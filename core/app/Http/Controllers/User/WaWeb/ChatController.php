@@ -522,10 +522,10 @@ class ChatController extends Controller
         $chat->delete();
 
         if ($request->expectsJson() || $request->ajax()) {
-            return apiResponse('deleted', 'success', ['Conversation deleted from OvoWPP.']);
+            return apiResponse('deleted', 'success', ['Conversation deleted from OutReach.']);
         }
 
-        $notify[] = ['success', 'Conversation deleted from OvoWPP.'];
+        $notify[] = ['success', 'Conversation deleted from OutReach.'];
         return back()->withNotify($notify);
     }
 

@@ -135,7 +135,7 @@ class WaWebAiProviderClient
         if ($provider === 'openrouter') {
             $headers += [
                 'HTTP-Referer' => (string) config('app.url', 'http://localhost'),
-                'X-Title'      => (string) config('app.name', 'OvoWPP'),
+                'X-Title'      => (string) config('app.name', 'OutReach'),
             ];
         }
 
