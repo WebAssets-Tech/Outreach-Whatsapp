@@ -32,32 +32,36 @@
 
 ## System Requirements
 
-| Component | Requirement |
-| :--- | :--- |
-| **PHP** | `8.3+` with extensions: `bcmath`, `ctype`, `curl`, `fileinfo`, `gd`, `json`, `mbstring`, `openssl`, `pdo`, `pdo_mysql`, `tokenizer`, `xml`, `zip` |
-| **Composer** | `2.x` |
-| **Database** | MySQL `8.0+` or MariaDB `10.6+` (one single database for both Laravel and Baileys) |
-| **Node.js** | `>= 18.16.0` (`20.x` or `22.x` LTS recommended) + `npm` |
-| **Web Server** | Apache (`mod_rewrite` enabled) or Nginx + PHP-FPM |
-| **Process Manager** | PM2 (`npm install -g pm2`) for 24/7 production execution of `whatsapp-server` |
+| Component           | Requirement                                                                                                                                       |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **PHP**             | `8.3+` with extensions: `bcmath`, `ctype`, `curl`, `fileinfo`, `gd`, `json`, `mbstring`, `openssl`, `pdo`, `pdo_mysql`, `tokenizer`, `xml`, `zip` |
+| **Composer**        | `2.x`                                                                                                                                             |
+| **Database**        | MySQL `8.0+` or MariaDB `10.6+` (one single database for both Laravel and Baileys)                                                                |
+| **Node.js**         | `>= 18.16.0` (`20.x` or `22.x` LTS recommended) + `npm`                                                                                           |
+| **Web Server**      | Apache (`mod_rewrite` enabled) or Nginx + PHP-FPM                                                                                                 |
+| **Process Manager** | PM2 (`npm install -g pm2`) for 24/7 production execution of `whatsapp-server`                                                                     |
 
 ---
 
 ## Pre-Production Setup (Local / Staging)
 
 ### 1. Clone the Repository
+
 ```bash
 git clone https://github.com/WebAssets-Tech/Outreach-Whatsapp.git
 cd Outreach-Whatsapp
 ```
 
 ### 2. Create a Single MySQL Database
+
 Create one database (for example, `whatsapp_ovowpp`) in phpMyAdmin or MySQL CLI:
+
 ```sql
 CREATE DATABASE whatsapp_ovowpp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
 ### 3. Install & Configure the Laravel Application (`core/`)
+
 ```bash
 cd core
 composer install
@@ -66,6 +70,7 @@ php artisan key:generate
 ```
 
 Edit `core/.env`:
+
 ```env
 APP_NAME=OutReach
 APP_ENV=local
@@ -85,6 +90,7 @@ WA_WEB_WEBHOOK_SECRET=your_strong_shared_webhook_secret
 ```
 
 Run migrations and seed initial application & OutReach branding data:
+
 ```bash
 php artisan migrate --force
 php artisan db:seed --force
@@ -92,14 +98,17 @@ php artisan db:seed --class=OutReachBrandSeeder --force
 php artisan optimize:clear
 ```
 
-*(Optional)* Pre-compiled Flow Builder assets already ship inside `/build`. Only run the following if you edit frontend React/Vite sources in `core/resources/`:
+_(Optional)_ Pre-compiled Flow Builder assets already ship inside `/build`. Only run the following if you edit frontend React/Vite sources in `core/resources/`:
+
 ```bash
 npm install
 npm run build
 ```
 
 ### 4. Install & Configure the WhatsApp Server (`whatsapp-server/`)
+
 From the repository root:
+
 ```bash
 cd whatsapp-server
 npm install
@@ -107,6 +116,7 @@ cp .env.example .env
 ```
 
 Edit `whatsapp-server/.env` so it shares the **exact same database** and **matching secrets** as `core/.env`:
+
 ```env
 HOST=127.0.0.1
 PORT=3010
@@ -130,15 +140,18 @@ DATABASE_URL="mysql://root:@127.0.0.1:3306/whatsapp_ovowpp"
 
 LOG_LEVEL=info
 ```
+
 > Replace host/user/password/port (`3306` by default) to match your MySQL setup. If your database password contains special characters (`@`, `#`, `$`, `%`, `:`), URL-encode them inside `DATABASE_URL`.
 
 Generate Prisma Client and push the 4 Baileys tables (`wa-sessions`, `wa-chats`, `wa-messages`, `wa-contacts`) into the same `whatsapp_ovowpp` database:
+
 ```bash
 npx prisma generate
 npx prisma db push
 ```
 
 ### 5. Run Local Verification
+
 ```bash
 # Syntax-check Node server
 node -c whatsapp-server/whatsapp.js
@@ -152,6 +165,7 @@ cd core
 php artisan wa-web:check-sessions
 php vendor/phpunit/phpunit/phpunit tests/Feature/WaWeb
 ```
+
 On Windows with XAMPP, you can also double-click `start-whatsapp-server.bat` from the project root.
 
 ---
@@ -159,6 +173,7 @@ On Windows with XAMPP, you can also double-click `start-whatsapp-server.bat` fro
 ## Post-Production Setup (Live Server Deployment)
 
 ### 1. Server Preparation & Web Root
+
 1. Pull the codebase onto your server (e.g., `/var/www/outreach`).
 2. Point your Apache VirtualHost or Nginx `root` to the **repository root** (`/var/www/outreach`, where `index.php`, `.htaccess`, `assets/`, and `build/` reside — **not** `core/public`).
 3. Ensure hidden files (`.env`, `.git`), `core/`, and `whatsapp-server/` are blocked from direct public HTTP access in Apache/Nginx rules.
@@ -168,6 +183,7 @@ On Windows with XAMPP, you can also double-click `start-whatsapp-server.bat` fro
    ```
 
 ### 2. Install Production Dependencies (No Dev Packages)
+
 ```bash
 # Laravel backend
 cd /var/www/outreach/core
@@ -182,6 +198,7 @@ cp .env.example .env
 ```
 
 ### 3. Production Environment Configuration
+
 - In **`core/.env`**:
   - `APP_ENV=production`
   - `APP_DEBUG=false`
@@ -197,6 +214,7 @@ cp .env.example .env
   - `DATABASE_URL="mysql://DB_USER:URL_ENCODED_PASS@127.0.0.1:3306/whatsapp_ovowpp"`
 
 ### 4. Database, Seeding & Laravel Optimization
+
 Choose **one** database initialization path:
 
 - **Option A — Fresh database (migrations + seeders):**
@@ -215,6 +233,7 @@ Choose **one** database initialization path:
      ```
 
 Then set ownership (on aaPanel use `www:www`; on Ubuntu/Debian Apache/Nginx use `www-data:www-data`) and optimize caches:
+
 ```bash
 chown -R www:www core/storage core/bootstrap/cache core/.env assets/uploads
 chmod -R 775 core/storage core/bootstrap/cache assets/uploads
@@ -227,22 +246,39 @@ npx prisma db push
 ```
 
 ### 5. Configure 24/7 Production Cron Jobs
-For 24/7 AI auto-replies, automatic session recovery, and scheduled broadcasts, configure both cron entries (`crontab -e`):
+
+For 24/7 AI auto-replies, automatic session recovery, and scheduled broadcasts, configure **both** cron jobs (either via `crontab -e` or your hosting panel such as **aaPanel -> Cron**):
+
+#### Option A: Using `crontab -e`
 ```cron
 # Laravel scheduler (runs wa-web:check-sessions hourly to auto-revive dropped sessions)
 * * * * * cd /var/www/outreach/core && php artisan schedule:run >> /dev/null 2>&1
 
-# Application cron dispatcher (campaigns, warmers, drips, scheduled jobs)
-*/2 * * * * curl -fsS https://yourdomain.com/cron > /dev/null 2>&1
+# Application cron dispatcher (campaigns, warmers, drips, subscriptions, scheduled jobs)
+* * * * * curl -fsS https://yourdomain.com/cron > /dev/null 2>&1
 ```
 
+#### Option B: Using aaPanel (**Cron** menu)
+1. **Main Application Cron:**
+   - **Task Type:** `Access URL` *(or `Shell Script`)*
+   - **Execution Cycle:** `Every 1 Minute`
+   - **URL / Command:** `https://yourdomain.com/cron` *(or `curl -fsS https://yourdomain.com/cron > /dev/null 2>&1`)*
+2. **Laravel Scheduler:**
+   - **Task Type:** `Shell Script`
+   - **Execution Cycle:** `Every 1 Minute`
+   - **Script:** `cd /www/wwwroot/yourdomain.com/core && php artisan schedule:run >> /dev/null 2>&1`
+
+**Verify:** Open **Admin Panel -> Cron Job Settings** (`/admin/cron/index`) to confirm execution logs and next-run timestamps, and check `/admin/system/info` to confirm **24/7 Health Check Cron** shows **Active**.
+
 ### 6. Start WhatsApp Server with PM2 (Persistent Across Reboots)
+
 ```bash
 cd /var/www/outreach/whatsapp-server
 pm2 start ecosystem.config.cjs --env production
 pm2 save
 pm2 startup
 ```
+
 Run the `sudo env ...` command printed by `pm2 startup` so the Node daemon automatically boots after server reboots.
 
 ---
@@ -250,12 +286,15 @@ Run the `sudo env ...` command printed by `pm2 startup` so the Node daemon autom
 ## WhatsApp Server Management Guide
 
 ### Configuring the Server
+
 All runtime settings live in `whatsapp-server/.env` and `whatsapp-server/ecosystem.config.cjs`:
+
 - **`HOST` / `PORT`**: Default `127.0.0.1:3010`. Matches `WA_WEB_SERVER_URL` in `core/.env`.
 - **`MAX_RETRIES=-1`**: Enables indefinite exponential-backoff reconnection after network drops or server sleep/wake.
 - **Version resilience**: `whatsapp.js` fetches the active WhatsApp Web revision (`fetchLatestWaWebVersion`) with timeout + cache fallback so transient offline periods or WhatsApp protocol updates do not permanently stall sessions.
 
 ### Starting the Server
+
 - **Production (PM2):**
   ```bash
   cd whatsapp-server
@@ -268,12 +307,15 @@ All runtime settings live in `whatsapp-server/.env` and `whatsapp-server/ecosyst
   ```
 
 ### Monitoring, Reloading & Restarting
+
 ```bash
 pm2 status
 pm2 logs outreach-whatsapp-server --lines 100
 pm2 restart outreach-whatsapp-server --update-env
 ```
+
 Or check via HTTP and Laravel:
+
 ```bash
 curl http://127.0.0.1:3010/
 curl -H "apikey: YOUR_WA_WEB_API_KEY" http://127.0.0.1:3010/sessions/list
@@ -283,6 +325,7 @@ php artisan wa-web:check-sessions
 ```
 
 ### Stopping & Deleting the Server (or a WhatsApp Session)
+
 - **Stop temporarily:**
   ```bash
   pm2 stop outreach-whatsapp-server
@@ -307,9 +350,12 @@ php artisan wa-web:check-sessions
     ```
 
 ### Connecting the WhatsApp Server to the Web App
+
 1. Confirm `core/.env` and `whatsapp-server/.env` share identical API keys (`WA_WEB_API_KEY` == `AUTHENTICATION_GLOBAL_AUTH_TOKEN`) and webhook secrets (`WA_WEB_WEBHOOK_SECRET` == `APP_WEBHOOK_SECRET`).
 2. Confirm Laravel reaches Node on `WA_WEB_SERVER_URL` (`http://127.0.0.1:3010`) and Node reaches Laravel webhooks at `${BASE_URL}/api/wa-web/webhook`.
 3. Log into the **Admin Panel** and open:
    - `/admin/dashboard` — shows the compact **WhatsApp Server Status** indicator (`Connected` / `Disconnected`), latency, active sessions, and authenticated device count.
    - `/admin/system/info` — shows full **WhatsApp Server Status** diagnostics (Server Connection, Server URL, API Authentication `Verified`, Active Node Sessions, Linked WA Devices, Last Session Health Check, 24/7 Health Check Cron status, and the **Check Sessions Now** button).
 4. Log into the **User Panel -> WhatsApp Web -> Devices**, click **Add Device**, and scan the **QR Code** (or request a **Pairing Code**) from your mobile WhatsApp app (`Linked Devices`). Once linked, incoming messages trigger `MESSAGES_UPSERT` webhooks for 24/7 live chat syncing and AI replies.
+
+https://preview.ovosolution.com/ovowpp/documentation/#cron-job-setup
