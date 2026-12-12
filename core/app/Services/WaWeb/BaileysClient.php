@@ -450,7 +450,8 @@ class BaileysClient
         ?string $mediaTarget = null,
         ?string $fileName = null,
         ?string $mimeType = null,
-        bool $isVoiceNote = false
+        bool $isVoiceNote = false,
+        array $meta = []
     ): array {
         return match ($type) {
             'image' => array_filter([
@@ -459,21 +460,35 @@ class BaileysClient
                 'mimetype' => $mimeType,
             ], fn ($v) => $v !== null),
             'video' => array_filter([
-                'video'    => ['url' => $mediaTarget],
-                'caption'  => (string) $body,
-                'mimetype' => $mimeType,
+                'video'       => ['url' => $mediaTarget],
+                'caption'     => (string) $body,
+                'mimetype'    => $mimeType,
+                'gifPlayback' => (bool) ($meta['gifPlayback'] ?? false),
             ], fn ($v) => $v !== null),
             'audio' => array_filter([
                 'audio'    => ['url' => $mediaTarget],
-                'ptt'      => $isVoiceNote,
-                'mimetype' => $mimeType ?? ($isVoiceNote ? 'audio/ogg; codecs=opus' : null),
+                'ptt'      => $isVoiceNote || (bool) ($meta['ptt'] ?? false),
+                'mimetype' => $mimeType ?? (($isVoiceNote || !empty($meta['ptt'])) ? 'audio/ogg; codecs=opus' : null),
             ], fn ($v) => $v !== null),
             'document' => array_filter([
                 'document' => ['url' => $mediaTarget],
-                'fileName' => $fileName ?: 'document',
+                'fileName' => $fileName ?: ($meta['document_name'] ?? 'document'),
                 'caption'  => (string) $body,
                 'mimetype' => $mimeType ?? 'application/octet-stream',
             ], fn ($v) => $v !== null),
+            'location' => [
+                'location' => [
+                    'degreesLatitude'  => (float) ($meta['latitude'] ?? 0),
+                    'degreesLongitude' => (float) ($meta['longitude'] ?? 0),
+                ],
+            ],
+            'poll' => [
+                'poll' => [
+                    'name'            => (string) ($meta['poll_name'] ?? $body),
+                    'values'          => array_values(array_filter(array_map('strval', (array) ($meta['poll_values'] ?? [])), fn ($v) => $v !== '')),
+                    'selectableCount' => max(1, (int) ($meta['selectable_count'] ?? 1)),
+                ],
+            ],
             default => ['text' => (string) $body],
         };
     }

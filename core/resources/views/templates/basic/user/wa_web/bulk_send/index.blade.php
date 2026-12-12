@@ -15,29 +15,51 @@
 
         <div class="dashboard-container__body">
             <div class="dashboard-table">
-                <div class="dashboard-table__top">
-                    <h5 class="dashboard-table__title mb-0">@lang('Bulk Send Logs')</h5>
-                </div>
                 <table class="table table--responsive--lg">
                     <thead>
                         <tr>
                             <th>@lang('Title')</th>
-                            <th>@lang('Device')</th>
+                            <th>@lang('Type & Devices')</th>
                             <th>@lang('Total')</th>
                             <th>@lang('Sent / Failed')</th>
                             <th>@lang('Status')</th>
                             <th>@lang('Date')</th>
+                            <th>@lang('Action')</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($logs as $log)
                             <tr>
-                                <td>{{ __($log->title) }}</td>
-                                <td>{{ __($log->device->title ?? '-') }}</td>
+                                <td>
+                                    <a href="{{ route('user.wa_web.bulk_send.show', $log->id) }}" class="fw-semibold text-decoration-none">
+                                        {{ __($log->title) }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge badge--info text-uppercase">{{ $log->message_type ?: ($log->payload['type'] ?? 'text') }}</span>
+                                    <div class="fs-12 text-muted mt-1">
+                                        @if (is_array($log->device_ids) && count($log->device_ids) > 1)
+                                            {{ count($log->device_ids) }} @lang('Devices (Rotated)')
+                                        @else
+                                            {{ __($log->device->title ?? '-') }}
+                                        @endif
+                                    </div>
+                                </td>
                                 <td>{{ $log->total }}</td>
                                 <td><span class="badge badge--success">{{ $log->sent }}</span> / <span class="badge badge--danger">{{ $log->failed }}</span></td>
                                 <td><span class="badge badge--primary">{{ __(ucfirst($log->status)) }}</span></td>
                                 <td>{{ showDateTime($log->created_at) }}</td>
+                                <td>
+                                    <div class="btn--group">
+                                        <a href="{{ route('user.wa_web.bulk_send.show', $log->id) }}" class="btn btn--info btn-sm">
+                                            <i class="las la-eye"></i> @lang('Report')
+                                        </a>
+                                        <form action="{{ route('user.wa_web.bulk_send.destroy', $log->id) }}" method="POST" class="d-inline" onsubmit="return confirm('@lang('Delete this batch log?')');">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="btn btn--danger btn-sm"><i class="las la-trash"></i></button>
+                                        </form>
+                                    </div>
+                                </td>
                             </tr>
                         @empty
                             <x-empty_message />

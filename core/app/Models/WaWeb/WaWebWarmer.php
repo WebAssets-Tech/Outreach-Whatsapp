@@ -12,7 +12,13 @@ class WaWebWarmer extends Model
     protected $casts = [
         'device_ids'    => 'array',
         'messages_json' => 'array',
+        'dataset'       => 'array',
         'is_active'     => 'boolean',
         'last_run_at'   => 'datetime',
     ];
+
+    public function logs()
+    {
+        return $this->hasMany(WaWebWarmerLog::class, 'wa_web_warmer_id');
+    }
 }

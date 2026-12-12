@@ -14,14 +14,38 @@ use Illuminate\Http\Request;
 
 class GroupController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $pageTitle = 'WhatsApp Web Groups';
         $user      = getParentUser();
-        $groups    = WaWebGroup::where('user_id', $user->id)->withCount('customers')->latest()->paginate(getPaginate());
+        $search    = trim((string) $request->search);
+        $groups    = WaWebGroup::where('user_id', $user->id)
+            ->withCount('customers')
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+            ->latest()
+            ->paginate(getPaginate())
+            ->withQueryString();
         $devices   = WaDevice::where('user_id', $user->id)->where('status', 'authenticated')->get();
 
-        return view('Template::user.wa_web.groups.index', compact('pageTitle', 'groups', 'devices'));
+        return view('Template::user.wa_web.groups.index', compact('pageTitle', 'groups', 'devices', 'search'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'name'        => 'required|string|max:120',
+            'description' => 'nullable|string|max:255',
+        ]);
+
+        $user  = getParentUser();
+        $group = WaWebGroup::where('user_id', $user->id)->findOrFail($id);
+        $group->update([
+            'name'        => trim((string) $request->name),
+            'description' => $request->description,
+        ]);
+
+        $notify[] = ['success', 'Group updated successfully.'];
+        return back()->withNotify($notify);
     }
 
     public function store(Request $request)

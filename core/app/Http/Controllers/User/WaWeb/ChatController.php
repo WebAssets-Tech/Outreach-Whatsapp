@@ -195,12 +195,19 @@ class ChatController extends Controller
     public function send(Request $request, $chatId)
     {
         $request->validate([
-            'message'       => 'nullable|string',
-            'media'         => 'nullable|file|max:20480',
-            'is_voice_note' => 'nullable|boolean',
+            'type'             => 'nullable|in:text,location,poll',
+            'message'          => 'nullable|string',
+            'media'            => 'nullable|file|max:20480',
+            'is_voice_note'    => 'nullable|boolean',
+            'latitude'         => 'nullable|numeric|between:-90,90',
+            'longitude'        => 'nullable|numeric|between:-180,180',
+            'poll_name'        => 'nullable|string|max:255',
+            'poll_values'      => 'nullable|array|min:2|max:12',
+            'selectable_count' => 'nullable|integer|min:1|max:12',
         ]);
 
-        if (!$request->filled('message') && !$request->hasFile('media')) {
+        $reqType = (string) $request->input('type', 'text');
+        if ($reqType === 'text' && !$request->filled('message') && !$request->hasFile('media')) {
             return apiResponse('validation', 'error', ['Message text or media file is required.']);
         }
 
@@ -212,12 +219,30 @@ class ChatController extends Controller
             return apiResponse('disconnected', 'error', ['Selected WhatsApp device is not connected.']);
         }
 
-        $type        = 'text';
+        $type        = $reqType;
         $mediaPath   = null;
         $mediaTarget = null;
         $fileName    = null;
         $mediaMime   = null;
         $isVoiceNote = $request->boolean('is_voice_note', false);
+        $metaPayload = [];
+        $bodyText    = $request->message;
+
+        if ($type === 'location') {
+            $metaPayload = ['latitude' => (float) $request->latitude, 'longitude' => (float) $request->longitude];
+            $bodyText    = sprintf('Location: %s, %s', $metaPayload['latitude'], $metaPayload['longitude']);
+        } elseif ($type === 'poll') {
+            $opts = array_values(array_unique(array_filter(array_map('trim', (array) $request->poll_values), fn ($v) => $v !== '')));
+            if (count($opts) < 2) {
+                return apiResponse('validation', 'error', ['Provide at least 2 distinct poll options.']);
+            }
+            $metaPayload = [
+                'poll_name'        => trim((string) $request->poll_name),
+                'poll_values'      => $opts,
+                'selectable_count' => max(1, min(count($opts), (int) $request->input('selectable_count', 1))),
+            ];
+            $bodyText = 'Poll: ' . $metaPayload['poll_name'];
+        }
 
         if ($request->hasFile('media')) {
             $file      = $request->file('media');
@@ -267,7 +292,7 @@ class ChatController extends Controller
         }
 
         try {
-            $payload = BaileysClient::formatMessagePayload($type, $request->message, $mediaTarget, $fileName, $mediaMime, $isVoiceNote);
+            $payload = BaileysClient::formatMessagePayload($type, $bodyText, $mediaTarget, $fileName, $mediaMime, $isVoiceNote, $metaPayload);
             $sent    = (new BaileysClient())->sendMessage($device->session_id, $chat->jid, $payload, $chat->is_group);
             $sentTs  = (int) ($sent['message']['messageTimestamp'] ?? 0);
             $sentAt  = $sentTs > 0 ? MessageParser::timestampToLocal($sentTs) : now();
@@ -279,7 +304,7 @@ class ChatController extends Controller
                 'direction'           => 'out',
                 'sender_name'         => $user->fullname ?: $user->username,
                 'type'                => $type,
-                'body'                => $request->message,
+                'body'                => $bodyText,
                 'media_path'          => $mediaPath,
                 'media_mime'          => $mediaMime,
                 'file_name'           => $fileName,
@@ -288,7 +313,7 @@ class ChatController extends Controller
             ]);
 
             $chat->update([
-                'last_message_text' => MessageParser::previewText($type, $request->message, $fileName),
+                'last_message_text' => MessageParser::previewText($type, $bodyText, $fileName),
                 'last_message_type' => $type,
                 'last_message_at'   => $sentAt,
             ]);

@@ -25,6 +25,26 @@
         </div>
 
         <div class="dashboard-container__body">
+            @if (isset($deviceStats))
+                <div class="row gy-3 mb-4">
+                    <div class="col-md-3 col-6"><div class="card custom--card"><div class="card-body">
+                        <span class="text-muted fs-14">@lang('Total Devices')</span>
+                        <h3 class="mt-1 mb-0">{{ $deviceStats['total'] }}</h3>
+                    </div></div></div>
+                    <div class="col-md-3 col-6"><div class="card custom--card"><div class="card-body">
+                        <span class="text-muted fs-14">@lang('Connected')</span>
+                        <h3 class="mt-1 mb-0 text-success">{{ $deviceStats['authenticated'] }}</h3>
+                    </div></div></div>
+                    <div class="col-md-3 col-6"><div class="card custom--card"><div class="card-body">
+                        <span class="text-muted fs-14">@lang('Connecting')</span>
+                        <h3 class="mt-1 mb-0 text-warning">{{ $deviceStats['connecting'] }}</h3>
+                    </div></div></div>
+                    <div class="col-md-3 col-6"><div class="card custom--card"><div class="card-body">
+                        <span class="text-muted fs-14">@lang('Disconnected')</span>
+                        <h3 class="mt-1 mb-0 text-danger">{{ $deviceStats['disconnected'] }}</h3>
+                    </div></div></div>
+                </div>
+            @endif
             <div class="dashboard-table">
                 <div class="dashboard-table__top">
                     <h5 class="dashboard-table__title mb-0">@lang('All Linked Devices')</h5>

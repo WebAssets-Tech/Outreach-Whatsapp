@@ -4,10 +4,10 @@
         <div class="container-top">
             <div class="container-top__left">
                 <h5 class="container-top__title">{{ __($pageTitle) }}</h5>
-                <p class="container-top__desc">@lang('Exchange automated warm-up messages between 2 or more linked devices.')</p>
+                <p class="container-top__desc">@lang('Exchange automated warm-up messages & live Q&A conversations between 2 or more linked devices.')</p>
             </div>
             <div class="container-top__right">
-                <button type="button" class="btn btn--base btn-shadow" data-bs-toggle="modal" data-bs-target="#warmerModal">
+                <button type="button" class="btn btn--base btn-shadow" id="openNewWarmerBtn">
                     <i class="las la-plus"></i> @lang('New Warmer')
                 </button>
             </div>
@@ -21,16 +21,28 @@
                             <th>@lang('Title')</th>
                             <th>@lang('Interval')</th>
                             <th>@lang('Sent / Daily Limit')</th>
+                            <th>@lang('Q&A / Logs')</th>
                             <th>@lang('Status')</th>
                             <th>@lang('Action')</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($warmers as $warmer)
+                            @php
+                                $datasetText = collect($warmer->dataset ?? [])->map(fn ($r) => ($r['question'] ?? '') . ' | ' . ($r['answer'] ?? ''))->implode("\n");
+                            @endphp
                             <tr>
-                                <td>{{ __($warmer->title) }}</td>
+                                <td>
+                                    <a href="{{ route('user.wa_web.warmer.show', $warmer->id) }}" class="fw-semibold text-decoration-none">
+                                        {{ __($warmer->title) }}
+                                    </a>
+                                </td>
                                 <td>{{ $warmer->interval_minutes }} @lang('min')</td>
                                 <td>{{ $warmer->sent_today }} / {{ $warmer->daily_limit }}</td>
+                                <td>
+                                    <span class="badge badge--dark">{{ count($warmer->dataset ?? []) }} Q&A</span>
+                                    <span class="badge badge--info">{{ $warmer->logs_count }} logs</span>
+                                </td>
                                 <td>
                                     @if ($warmer->is_active)
                                         <span class="badge badge--success">@lang('Active')</span>
@@ -40,13 +52,26 @@
                                 </td>
                                 <td>
                                     <div class="btn--group">
+                                        <a href="{{ route('user.wa_web.warmer.show', $warmer->id) }}" class="btn btn--info btn-sm">
+                                            <i class="las la-comments"></i> @lang('Studio & Logs')
+                                        </a>
+                                        <button type="button" class="btn btn--base btn-sm editWarmerBtn"
+                                            data-action="{{ route('user.wa_web.warmer.update', $warmer->id) }}"
+                                            data-title="{{ $warmer->title }}"
+                                            data-devices='@json($warmer->device_ids ?? [])'
+                                            data-interval="{{ $warmer->interval_minutes }}"
+                                            data-limit="{{ $warmer->daily_limit }}"
+                                            data-messages="{{ implode("\n", $warmer->messages_json ?? []) }}"
+                                            data-dataset="{{ $datasetText }}">
+                                            <i class="las la-edit"></i>
+                                        </button>
                                         <form action="{{ route('user.wa_web.warmer.run_now', $warmer->id) }}" method="POST" class="d-inline">
-                                            @csrf <button type="submit" class="btn btn--info btn-sm">@lang('Run Now')</button>
+                                            @csrf <button type="submit" class="btn btn--outline-base btn-sm">@lang('Run Now')</button>
                                         </form>
                                         <form action="{{ route('user.wa_web.warmer.toggle', $warmer->id) }}" method="POST" class="d-inline">
                                             @csrf <button type="submit" class="btn btn--dark btn-sm">{{ $warmer->is_active ? __('Pause') : __('Enable') }}</button>
                                         </form>
-                                        <form action="{{ route('user.wa_web.warmer.destroy', $warmer->id) }}" method="POST" class="d-inline">
+                                        <form action="{{ route('user.wa_web.warmer.destroy', $warmer->id) }}" method="POST" class="d-inline" onsubmit="return confirm('@lang('Delete this warmer schedule?')');">
                                             @csrf @method('DELETE') <button type="submit" class="btn btn--danger btn-sm">@lang('Delete')</button>
                                         </form>
                                     </div>
@@ -57,31 +82,40 @@
                         @endforelse
                     </tbody>
                 </table>
+                @if ($warmers->hasPages())
+                    <div class="mt-3">{{ paginateLinks($warmers) }}</div>
+                @endif
             </div>
         </div>
     </div>
 
     <div class="modal custom--modal fade" id="warmerModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title">@lang('Create Number Warmer')</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                <form action="{{ route('user.wa_web.warmer.store') }}" method="POST">
+                <div class="modal-header"><h5 class="modal-title" id="warmerModalTitle">@lang('Create Number Warmer')</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <form id="warmerModalForm" action="{{ route('user.wa_web.warmer.store') }}" method="POST">
                     @csrf
                     <div class="modal-body">
-                        <div class="form-group"><label class="label-two">@lang('Title')</label><input type="text" name="title" class="form--control form-two" required></div>
+                        <div class="form-group"><label class="label-two">@lang('Title')*</label><input type="text" name="title" id="wrmTitle" class="form--control form-two" required></div>
                         <div class="form-group">
-                            <label class="label-two">@lang('Select 2+ Connected Devices')</label>
-                            <select name="device_ids[]" class="form--control form-two select2" multiple required>
+                            <label class="label-two">@lang('Select 2+ Connected Devices')*</label>
+                            <select name="device_ids[]" id="wrmDevices" class="form--control form-two" multiple size="3" required>
                                 @foreach ($devices as $dev) <option value="{{ $dev->id }}">{{ __($dev->title) }} ({{ $dev->phone_number }})</option> @endforeach
                             </select>
                         </div>
-                        <div class="form-group"><label class="label-two">@lang('Interval (Minutes)')</label><input type="number" name="interval_minutes" class="form--control form-two" value="30" min="1" required></div>
-                        <div class="form-group"><label class="label-two">@lang('Daily Limit')</label><input type="number" name="daily_limit" class="form--control form-two" value="20" min="1" required></div>
+                        <div class="row gy-2">
+                            <div class="col-md-6"><div class="form-group"><label class="label-two">@lang('Interval (Minutes)')*</label><input type="number" name="interval_minutes" id="wrmInterval" class="form--control form-two" value="30" min="1" required></div></div>
+                            <div class="col-md-6"><div class="form-group"><label class="label-two">@lang('Daily Limit')*</label><input type="number" name="daily_limit" id="wrmLimit" class="form--control form-two" value="20" min="1" required></div></div>
+                        </div>
                         <div class="form-group">
                             <label class="label-two">@lang('Warm-up Messages (one per line)')</label>
-                            <textarea name="messages_text" rows="4" class="form--control form-two" required>Hey, how is it going?
+                            <textarea name="messages_text" id="wrmMessages" rows="3" class="form--control form-two">Hey, how is it going?
 All good here! How about you?
 Just checking in for today's update.</textarea>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="label-two">@lang('Interactive Q&A Pairs (Question | Answer per line - Optional)')</label>
+                            <textarea name="dataset_text" id="wrmDataset" rows="3" class="form--control form-two" placeholder="How is business today? | Doing great thanks, picking up orders!&#10;Ready for the afternoon sync? | Yes, joining in 5 minutes."></textarea>
                         </div>
                     </div>
                     <div class="modal-footer"><button type="submit" class="btn btn--base btn-shadow w-100">@lang('Save Warmer')</button></div>
@@ -90,3 +124,39 @@ Just checking in for today's update.</textarea>
         </div>
     </div>
 @endsection
+
+@push('script')
+    <script>
+        (function($) {
+            "use strict";
+            const storeUrl = @json(route('user.wa_web.warmer.store'));
+            const modalEl = document.getElementById('warmerModal');
+
+            $('#openNewWarmerBtn').on('click', function() {
+                $('#warmerModalTitle').text('Create Number Warmer');
+                $('#warmerModalForm').attr('action', storeUrl);
+                $('#wrmTitle').val('');
+                $('#wrmInterval').val(30);
+                $('#wrmLimit').val(20);
+                $('#wrmDataset').val('');
+                new bootstrap.Modal(modalEl).show();
+            });
+
+            $('.editWarmerBtn').on('click', function() {
+                const btn = $(this);
+                $('#warmerModalTitle').text('Edit Number Warmer');
+                $('#warmerModalForm').attr('action', btn.data('action'));
+                $('#wrmTitle').val(btn.data('title'));
+                $('#wrmInterval').val(btn.data('interval'));
+                $('#wrmLimit').val(btn.data('limit'));
+                $('#wrmMessages').val(btn.data('messages') || '');
+                $('#wrmDataset').val(btn.data('dataset') || '');
+                const ids = (btn.data('devices') || []).map(String);
+                $('#wrmDevices option').each(function() {
+                    $(this).prop('selected', ids.includes(String(this.value)));
+                });
+                new bootstrap.Modal(modalEl).show();
+            });
+        })(jQuery);
+    </script>
+@endpush

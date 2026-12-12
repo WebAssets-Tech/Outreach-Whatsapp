@@ -22,6 +22,22 @@
         </div>
 
         <div class="dashboard-container__body">
+            <div class="card custom--card mb-4">
+                <div class="card-body">
+                    <form method="GET" action="{{ route('user.wa_web.groups.index') }}" class="row g-2 align-items-end">
+                        <div class="col-md-10">
+                            <input type="text" name="search" value="{{ $search ?? '' }}" class="form--control form-two" placeholder="@lang('Search group name...')">
+                        </div>
+                        <div class="col-md-2 d-flex gap-2">
+                            <button type="submit" class="btn btn--base flex-grow-1"><i class="las la-search"></i> @lang('Search')</button>
+                            @if (!empty($search))
+                                <a href="{{ route('user.wa_web.groups.index') }}" class="btn btn--dark"><i class="las la-times"></i></a>
+                            @endif
+                        </div>
+                    </form>
+                </div>
+            </div>
+
             <div class="dashboard-table">
                 <table class="table table--responsive--lg">
                     <thead>
@@ -54,6 +70,12 @@
                                                 <i class="las la-file-excel"></i> @lang('Excel')
                                             </a>
                                         @endif
+                                        <button type="button" class="btn btn--base btn-sm editGroupBtn"
+                                            data-action="{{ route('user.wa_web.groups.update', $g->id) }}"
+                                            data-name="{{ $g->name }}"
+                                            data-description="{{ $g->description }}">
+                                            <i class="las la-edit"></i> @lang('Edit')
+                                        </button>
                                         <form action="{{ route('user.wa_web.groups.destroy', $g->id) }}" method="POST" class="d-inline no-submit-loader" onsubmit="return confirm('@lang('Delete this group?')')">
                                             @csrf @method('DELETE')
                                             <button type="submit" class="btn btn--danger btn-sm">@lang('Delete')</button>
@@ -84,6 +106,22 @@
                         <div class="form-group"><label class="label-two">@lang('Description')</label><input type="text" name="description" class="form--control form-two"></div>
                     </div>
                     <div class="modal-footer"><button type="submit" class="btn btn--base btn-shadow w-100">@lang('Save')</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal custom--modal fade" id="editGroupModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">@lang('Edit Group')</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <form id="editGroupForm" method="POST">
+                    @csrf
+                    <div class="modal-body">
+                        <div class="form-group"><label class="label-two">@lang('Group Name')*</label><input type="text" name="name" id="editGroupName" class="form--control form-two" required></div>
+                        <div class="form-group mb-0"><label class="label-two">@lang('Description')</label><input type="text" name="description" id="editGroupDesc" class="form--control form-two"></div>
+                    </div>
+                    <div class="modal-footer"><button type="submit" class="btn btn--base btn-shadow w-100">@lang('Update Group')</button></div>
                 </form>
             </div>
         </div>
@@ -259,6 +297,12 @@
                     .always(function() {
                         $btn.prop('disabled', false).html(orig);
                     });
+            });
+            $('.editGroupBtn').on('click', function() {
+                $('#editGroupForm').attr('action', $(this).data('action'));
+                $('#editGroupName').val($(this).data('name'));
+                $('#editGroupDesc').val($(this).data('description') || '');
+                new bootstrap.Modal(document.getElementById('editGroupModal')).show();
             });
         })(jQuery);
     </script>

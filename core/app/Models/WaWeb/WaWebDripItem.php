@@ -10,10 +10,12 @@ class WaWebDripItem extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'next_send_at' => 'datetime',
+        'response_meta' => 'array',
+        'next_send_at'  => 'datetime',
+        'sent_at'       => 'datetime',
     ];
 
-    public function dripCampaign()
+    public function campaign()
     {
         return $this->belongsTo(WaWebDripCampaign::class, 'wa_web_drip_campaign_id');
     }

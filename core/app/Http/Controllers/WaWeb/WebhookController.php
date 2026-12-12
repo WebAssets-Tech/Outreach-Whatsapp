@@ -8,9 +8,13 @@ use App\Models\WaWeb\WaDevice;
 use App\Models\WaWeb\WaWebAutoReply;
 use App\Models\WaWeb\WaWebChat;
 use App\Models\WaWeb\WaWebMessage;
+use App\Models\WaWeb\WaWebQaReply;
+use App\Models\WaWeb\WaWebTemplate;
 use App\Services\WaWeb\AiBotResponder;
 use App\Services\WaWeb\BaileysClient;
+use App\Services\WaWeb\MediaStorage;
 use App\Services\WaWeb\MessageParser;
+use App\Services\WaWeb\TemplatePayloadBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -229,7 +233,10 @@ class WebhookController extends Controller
             if (!$fromMe && !$isGroup && $savedMsg->body) {
                 $matchedRule = $this->processAutoReply($device, $chat, $remoteJid, $savedMsg->body);
                 if (!$matchedRule) {
-                    $this->processAiBotReply($device, $chat, $remoteJid, $savedMsg);
+                    $matchedQa = $this->processQaDataset($device, $chat, $remoteJid, $savedMsg->body);
+                    if (!$matchedQa) {
+                        $this->processAiBotReply($device, $chat, $remoteJid, $savedMsg);
+                    }
                 }
             }
         }
@@ -339,40 +346,138 @@ class WebhookController extends Controller
             ->where(function ($q) use ($device) {
                 $q->where('wa_device_id', $device->id)->orWhereNull('wa_device_id');
             })
+            ->with('template')
             ->get();
 
         $normalized = mb_strtolower(trim($incomingText));
+        $vars       = [
+            'name'  => $chat->name ?: ($chat->phone_number ?: 'there'),
+            'phone' => (string) ($chat->phone_number ?: ''),
+        ];
 
         foreach ($rules as $rule) {
-            $keyword = mb_strtolower(trim($rule->keyword));
-            $matched = $rule->match_type === 'exact'
-                ? $normalized === $keyword
-                : str_contains($normalized, $keyword);
+            $keywords = $rule->resolvedKeywords();
+            $matched  = false;
+
+            foreach ($keywords as $rawKeyword) {
+                $keyword = mb_strtolower($rawKeyword);
+                if ($keyword === '') {
+                    continue;
+                }
+                if ($rule->match_type === 'exact' ? $normalized === $keyword : str_contains($normalized, $keyword)) {
+                    $matched = true;
+                    break;
+                }
+            }
 
             if (!$matched) {
                 continue;
             }
 
             try {
-                $mediaTarget = $rule->media_path ? public_path($rule->media_path) : null;
-                $type        = $mediaTarget ? 'image' : 'text';
-                $payload     = BaileysClient::formatMessagePayload($type, $rule->reply_text, $mediaTarget);
-                $sent        = (new BaileysClient())->sendMessage($device->session_id, $remoteJid, $payload, $chat->is_group);
+                $msgType   = $rule->message_type ?: 'text';
+                $mediaPath = $rule->media_path;
+                $bodyText  = TemplatePayloadBuilder::replaceShortcodes((string) $rule->reply_text, $vars);
+
+                if ($msgType === 'template' && $rule->template) {
+                    $payload   = TemplatePayloadBuilder::fromTemplate($rule->template, $vars);
+                    $msgType   = $rule->template->type;
+                    $mediaPath = $rule->template->media_path;
+                    $bodyText  = TemplatePayloadBuilder::replaceShortcodes((string) $rule->template->body, $vars);
+                } elseif (!empty($rule->meta) && in_array($msgType, TemplatePayloadBuilder::SUPPORTED_TYPES, true)) {
+                    $payload   = TemplatePayloadBuilder::buildBaileysPayload($msgType, $rule->meta, $vars);
+                    $mediaPath = $rule->meta['media_path'] ?? $mediaPath;
+                } else {
+                    $mediaTarget = MediaStorage::resolveTarget($mediaPath);
+                    $msgType     = $mediaTarget ? MediaStorage::detectTypeFromMime(is_file($mediaTarget) ? (@mime_content_type($mediaTarget) ?: 'image/jpeg') : 'image/jpeg') : 'text';
+                    $payload     = BaileysClient::formatMessagePayload($msgType, $bodyText, $mediaTarget);
+                }
+
+                $sent = (new BaileysClient())->sendMessage($device->session_id, $remoteJid, $payload, $chat->is_group);
 
                 WaWebMessage::create([
                     'wa_device_id'        => $device->id,
                     'wa_web_chat_id'      => $chat->id,
                     'whatsapp_message_id' => $sent['message']['key']['id'] ?? null,
                     'direction'           => 'out',
-                    'type'                => $type,
-                    'body'                => $rule->reply_text,
-                    'media_path'          => $rule->media_path,
+                    'type'                => $msgType,
+                    'body'                => $bodyText,
+                    'media_path'          => $mediaPath,
                     'status'              => 'sent',
                     'sent_at'             => now(),
                 ]);
             } catch (\Throwable $e) {
                 Log::error('WA Web auto-reply failed: ' . $e->getMessage());
             }
+            return true;
+        }
+
+        return false;
+    }
+
+    private function processQaDataset(WaDevice $device, WaWebChat $chat, string $remoteJid, string $incomingText): bool
+    {
+        $entries = WaWebQaReply::where('user_id', $device->user_id)
+            ->where('is_active', true)
+            ->where(function ($q) use ($device) {
+                $q->where('wa_device_id', $device->id)->orWhereNull('wa_device_id');
+            })
+            ->with('template')
+            ->orderByDesc('priority')
+            ->orderBy('id')
+            ->get();
+
+        if ($entries->isEmpty()) {
+            return false;
+        }
+
+        $normalized = mb_strtolower(trim($incomingText));
+        $vars       = [
+            'name'  => $chat->name ?: ($chat->phone_number ?: 'there'),
+            'phone' => (string) ($chat->phone_number ?: ''),
+        ];
+
+        foreach ($entries as $qa) {
+            $q = mb_strtolower(trim((string) $qa->question));
+            if ($q === '') {
+                continue;
+            }
+
+            $matched = $qa->match_type === 'exact' ? $normalized === $q : str_contains($normalized, $q);
+            if (!$matched) {
+                continue;
+            }
+
+            try {
+                if ($qa->message_type === 'template' && $qa->template) {
+                    $payload   = TemplatePayloadBuilder::fromTemplate($qa->template, $vars);
+                    $msgType   = $qa->template->type;
+                    $bodyText  = TemplatePayloadBuilder::replaceShortcodes((string) $qa->template->body, $vars);
+                    $mediaPath = $qa->template->media_path;
+                } else {
+                    $msgType   = 'text';
+                    $bodyText  = TemplatePayloadBuilder::replaceShortcodes((string) $qa->answer_text, $vars);
+                    $mediaPath = null;
+                    $payload   = BaileysClient::formatMessagePayload('text', $bodyText);
+                }
+
+                $sent = (new BaileysClient())->sendMessage($device->session_id, $remoteJid, $payload, $chat->is_group);
+
+                WaWebMessage::create([
+                    'wa_device_id'        => $device->id,
+                    'wa_web_chat_id'      => $chat->id,
+                    'whatsapp_message_id' => $sent['message']['key']['id'] ?? null,
+                    'direction'           => 'out',
+                    'type'                => $msgType,
+                    'body'                => $bodyText,
+                    'media_path'          => $mediaPath,
+                    'status'              => 'sent',
+                    'sent_at'             => now(),
+                ]);
+            } catch (\Throwable $e) {
+                Log::error('WA Web Q&A dataset reply failed: ' . $e->getMessage());
+            }
+
             return true;
         }
 

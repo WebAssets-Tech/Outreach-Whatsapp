@@ -441,6 +441,7 @@
                 "user.wa_web.warmer.*",
                 "user.wa_web.quick_replies.*",
                 "user.wa_web.auto_replies.*",
+                "user.wa_web.qa_replies.*",
                 "user.wa_web.ai_bots.*"
             ],
             "tooltip": "Automation & Warmer",
@@ -462,6 +463,11 @@
                     "title": "AI Provider Keys",
                     "route_name": "user.wa_web.ai_bots.credentials.index",
                     "menu_active": "user.wa_web.ai_bots.credentials.*"
+                },
+                {
+                    "title": "Q&A Knowledge",
+                    "route_name": "user.wa_web.qa_replies.index",
+                    "menu_active": "user.wa_web.qa_replies.*"
                 },
                 {
                     "title": "Number Warmer",
@@ -487,7 +493,8 @@
             "menu_active": [
                 "user.wa_web.customers.*",
                 "user.wa_web.groups.*",
-                "user.wa_web.number_checker.*"
+                "user.wa_web.number_checker.*",
+                "user.wa_web.web_scraping.*"
             ],
             "tooltip": "Web Audience",
             "permission": [
@@ -508,6 +515,11 @@
                     "title": "Number Checker",
                     "route_name": "user.wa_web.number_checker.index",
                     "menu_active": "user.wa_web.number_checker.*"
+                },
+                {
+                    "title": "Lead Scraper",
+                    "route_name": "user.wa_web.web_scraping.index",
+                    "menu_active": "user.wa_web.web_scraping.*"
                 }
             ]
         },

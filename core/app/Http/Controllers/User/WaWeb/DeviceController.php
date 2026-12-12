@@ -19,7 +19,15 @@ class DeviceController extends Controller
 
         (new BaileysClient())->syncUserDevices($devices->getCollection());
 
-        return view('Template::user.wa_web.devices.index', compact('pageTitle', 'devices', 'user'));
+        $baseDevices = WaDevice::where('user_id', $user->id);
+        $deviceStats = [
+            'total'         => (clone $baseDevices)->count(),
+            'authenticated' => (clone $baseDevices)->where('status', 'authenticated')->count(),
+            'connecting'    => (clone $baseDevices)->where('status', 'connecting')->count(),
+            'disconnected'  => (clone $baseDevices)->where('status', 'disconnected')->count(),
+        ];
+
+        return view('Template::user.wa_web.devices.index', compact('pageTitle', 'devices', 'user', 'deviceStats'));
     }
 
     public function healthCheck()

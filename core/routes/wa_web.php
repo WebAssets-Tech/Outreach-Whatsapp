@@ -50,6 +50,10 @@ Route::middleware(['auth', 'check.status', 'registration.complete', 'has.subscri
             Route::get('/', 'index')->name('index')->middleware('agent.permission:send wa web message');
             Route::get('create', 'create')->name('create')->middleware('agent.permission:send wa web message');
             Route::post('store', 'store')->name('store')->middleware('agent.permission:send wa web message');
+            Route::post('prepare', 'prepare')->name('prepare')->middleware('agent.permission:send wa web message');
+            Route::post('{id}/send-next', 'sendNext')->name('send_next')->middleware('agent.permission:send wa web message');
+            Route::get('{id}', 'show')->name('show')->middleware('agent.permission:send wa web message');
+            Route::delete('{id}', 'destroy')->name('destroy')->middleware('agent.permission:send wa web message');
         });
 
         // Scheduled Campaigns
@@ -57,8 +61,13 @@ Route::middleware(['auth', 'check.status', 'registration.complete', 'has.subscri
             Route::get('/', 'index')->name('index')->middleware('agent.permission:view wa web campaign');
             Route::get('create', 'create')->name('create')->middleware('agent.permission:manage wa web campaign');
             Route::post('store', 'store')->name('store')->middleware('agent.permission:manage wa web campaign');
+            Route::get('{id}/edit', 'edit')->name('edit')->middleware('agent.permission:manage wa web campaign');
+            Route::post('{id}/update', 'update')->name('update')->middleware('agent.permission:manage wa web campaign');
+            Route::put('{id}', 'update')->name('put_update')->middleware('agent.permission:manage wa web campaign');
             Route::get('{id}/report', 'report')->name('report')->middleware('agent.permission:view wa web campaign');
             Route::post('{id}/toggle', 'toggle')->name('toggle')->middleware('agent.permission:manage wa web campaign');
+            Route::post('{id}/retry-failed', 'retryFailed')->name('retry_failed')->middleware('agent.permission:manage wa web campaign');
+            Route::post('{id}/force-unlock', 'forceUnlock')->name('force_unlock')->middleware('agent.permission:manage wa web campaign');
             Route::delete('{id}', 'destroy')->name('destroy')->middleware('agent.permission:manage wa web campaign');
         });
 
@@ -67,10 +76,16 @@ Route::middleware(['auth', 'check.status', 'registration.complete', 'has.subscri
             Route::get('/', 'index')->name('index')->middleware('agent.permission:view wa web campaign');
             Route::get('create', 'create')->name('create')->middleware('agent.permission:manage wa web campaign');
             Route::post('store', 'store')->name('store')->middleware('agent.permission:manage wa web campaign');
+            Route::get('{id}/live-status', 'liveStatus')->name('live_status')->middleware('agent.permission:view wa web campaign');
+            Route::get('{id}/edit', 'edit')->name('edit')->middleware('agent.permission:manage wa web campaign');
+            Route::post('{id}/update', 'update')->name('update')->middleware('agent.permission:manage wa web campaign');
+            Route::put('{id}', 'update')->name('put_update')->middleware('agent.permission:manage wa web campaign');
             Route::post('{id}/toggle', 'toggleStatus')->name('toggle')->middleware('agent.permission:manage wa web campaign');
             Route::post('{id}/force-run', 'forceRun')->name('force_run')->middleware('agent.permission:manage wa web campaign');
             Route::post('{id}/resend-failed', 'resendFailed')->name('resend_failed')->middleware('agent.permission:manage wa web campaign');
             Route::post('{id}/stop-batch', 'stopBatch')->name('stop_batch')->middleware('agent.permission:manage wa web campaign');
+            Route::post('{id}/force-unlock', 'forceUnlock')->name('force_unlock')->middleware('agent.permission:manage wa web campaign');
+            Route::get('{id}', 'show')->name('show')->middleware('agent.permission:view wa web campaign');
             Route::delete('{id}', 'destroy')->name('destroy')->middleware('agent.permission:manage wa web campaign');
         });
 
@@ -78,29 +93,43 @@ Route::middleware(['auth', 'check.status', 'registration.complete', 'has.subscri
         Route::controller('WarmerController')->prefix('warmer')->name('warmer.')->group(function () {
             Route::get('/', 'index')->name('index')->middleware('agent.permission:manage wa web automation');
             Route::post('store', 'store')->name('store')->middleware('agent.permission:manage wa web automation');
+            Route::get('{id}', 'show')->name('show')->middleware('agent.permission:manage wa web automation');
+            Route::post('{id}/update', 'update')->name('update')->middleware('agent.permission:manage wa web automation');
             Route::post('{id}/toggle', 'toggle')->name('toggle')->middleware('agent.permission:manage wa web automation');
             Route::post('{id}/run-now', 'runNow')->name('run_now')->middleware('agent.permission:manage wa web automation');
+            Route::post('{id}/run-step', 'runStep')->name('run_step')->middleware('agent.permission:manage wa web automation');
             Route::delete('{id}', 'destroy')->name('destroy')->middleware('agent.permission:manage wa web automation');
         });
 
         // Local Templates
         Route::controller('TemplateController')->prefix('templates')->name('templates.')->group(function () {
             Route::get('/', 'index')->name('index')->middleware('agent.permission:view wa web campaign');
+            Route::get('create', 'create')->name('create')->middleware('agent.permission:manage wa web campaign');
             Route::post('store', 'store')->name('store')->middleware('agent.permission:manage wa web campaign');
+            Route::get('{id}/edit', 'edit')->name('edit')->middleware('agent.permission:manage wa web campaign');
+            Route::post('{id}/update', 'update')->name('update')->middleware('agent.permission:manage wa web campaign');
+            Route::put('{id}', 'update')->name('put_update')->middleware('agent.permission:manage wa web campaign');
+            Route::post('{id}/toggle', 'toggleStatus')->name('toggle')->middleware('agent.permission:manage wa web campaign');
+            Route::get('{id}', 'show')->name('show')->middleware('agent.permission:view wa web campaign');
             Route::delete('{id}', 'destroy')->name('destroy')->middleware('agent.permission:manage wa web campaign');
         });
 
         // Quick Replies
         Route::controller('QuickReplyController')->prefix('quick-replies')->name('quick_replies.')->group(function () {
             Route::get('/', 'index')->name('index')->middleware('agent.permission:manage wa web automation');
+            Route::get('list', 'jsonList')->name('list')->middleware('agent.permission:view wa web inbox');
             Route::post('store', 'store')->name('store')->middleware('agent.permission:manage wa web automation');
+            Route::post('{id}/update', 'update')->name('update')->middleware('agent.permission:manage wa web automation');
             Route::delete('{id}', 'destroy')->name('destroy')->middleware('agent.permission:manage wa web automation');
         });
 
         // Auto Replies
         Route::controller('AutoReplyController')->prefix('auto-replies')->name('auto_replies.')->group(function () {
             Route::get('/', 'index')->name('index')->middleware('agent.permission:manage wa web automation');
+            Route::get('create', 'create')->name('create')->middleware('agent.permission:manage wa web automation');
             Route::post('store', 'store')->name('store')->middleware('agent.permission:manage wa web automation');
+            Route::get('{id}/edit', 'edit')->name('edit')->middleware('agent.permission:manage wa web automation');
+            Route::post('{id}/update', 'update')->name('update')->middleware('agent.permission:manage wa web automation');
             Route::post('{id}/toggle', 'toggle')->name('toggle')->middleware('agent.permission:manage wa web automation');
             Route::delete('{id}', 'destroy')->name('destroy')->middleware('agent.permission:manage wa web automation');
         });
@@ -130,6 +159,8 @@ Route::middleware(['auth', 'check.status', 'registration.complete', 'has.subscri
             Route::post('import-csv', 'importCsv')->name('import_csv')->middleware('agent.permission:manage wa web audience');
             Route::post('import-device', 'importFromDevice')->name('import_device')->middleware('agent.permission:manage wa web audience');
             Route::post('assign-group', 'assignGroup')->name('assign_group')->middleware('agent.permission:manage wa web audience');
+            Route::post('bulk-action', 'bulkAction')->name('bulk_action')->middleware('agent.permission:manage wa web audience');
+            Route::post('{id}/update', 'update')->name('update')->middleware('agent.permission:manage wa web audience');
             Route::delete('{id}', 'destroy')->name('destroy')->middleware('agent.permission:manage wa web audience');
         });
 
@@ -137,6 +168,7 @@ Route::middleware(['auth', 'check.status', 'registration.complete', 'has.subscri
         Route::controller('GroupController')->prefix('groups')->name('groups.')->group(function () {
             Route::get('/', 'index')->name('index')->middleware('agent.permission:view wa web audience');
             Route::post('store', 'store')->name('store')->middleware('agent.permission:manage wa web audience');
+            Route::post('{id}/update', 'update')->name('update')->middleware('agent.permission:manage wa web audience');
             Route::post('sync-device', 'syncFromDevice')->name('sync_device')->middleware('agent.permission:manage wa web audience');
             Route::get('device-groups', 'deviceGroups')->name('device_groups')->middleware('agent.permission:view wa web audience');
             Route::post('scrape-export', 'scrapeExport')->name('scrape_export')->middleware('agent.permission:view wa web audience');
@@ -163,7 +195,28 @@ Route::middleware(['auth', 'check.status', 'registration.complete', 'has.subscri
             Route::get('/', 'index')->name('index')->middleware('agent.permission:manage wa web apps');
             Route::post('store', 'store')->name('store')->middleware('agent.permission:manage wa web apps');
             Route::get('{id}/logs', 'logs')->name('logs')->middleware('agent.permission:manage wa web apps');
+            Route::post('{id}/update', 'update')->name('update')->middleware('agent.permission:manage wa web apps');
             Route::post('{id}/toggle', 'toggle')->name('toggle')->middleware('agent.permission:manage wa web apps');
+            Route::get('{id}', 'show')->name('show')->middleware('agent.permission:manage wa web apps');
             Route::delete('{id}', 'destroy')->name('destroy')->middleware('agent.permission:manage wa web apps');
+        });
+
+        // Google Maps / Places Lead Scraper
+        Route::controller('WebScrapingController')->prefix('web-scraping')->name('web_scraping.')->group(function () {
+            Route::get('/', 'index')->name('index')->middleware('agent.permission:view wa web audience');
+            Route::post('store', 'store')->name('store')->middleware('agent.permission:manage wa web audience');
+            Route::get('{id}', 'show')->name('show')->middleware('agent.permission:view wa web audience');
+            Route::get('{id}/export', 'export')->name('export')->middleware('agent.permission:view wa web audience');
+            Route::post('{id}/import-group', 'importToGroup')->name('import_group')->middleware('agent.permission:manage wa web audience');
+            Route::delete('{id}', 'destroy')->name('destroy')->middleware('agent.permission:manage wa web audience');
+        });
+
+        // Q&A Knowledge Datasets
+        Route::controller('QaReplyController')->prefix('qa-replies')->name('qa_replies.')->group(function () {
+            Route::get('/', 'index')->name('index')->middleware('agent.permission:manage wa web automation');
+            Route::post('store', 'store')->name('store')->middleware('agent.permission:manage wa web automation');
+            Route::post('{id}/update', 'update')->name('update')->middleware('agent.permission:manage wa web automation');
+            Route::post('{id}/toggle', 'toggle')->name('toggle')->middleware('agent.permission:manage wa web automation');
+            Route::delete('{id}', 'destroy')->name('destroy')->middleware('agent.permission:manage wa web automation');
         });
     });

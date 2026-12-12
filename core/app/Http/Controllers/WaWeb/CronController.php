@@ -9,8 +9,13 @@ use App\Models\WaWeb\WaWebDripCampaign;
 use App\Models\WaWeb\WaWebDripItem;
 use App\Models\WaWeb\WaWebNumberCheck;
 use App\Models\WaWeb\WaWebWarmer;
+use App\Models\WaWeb\WaWebWarmerLog;
+use App\Models\WaWeb\WaWebTemplate;
 use App\Services\WaWeb\BaileysClient;
+use App\Services\WaWeb\MediaStorage;
 use App\Services\WaWeb\NumberCheckRunner;
+use App\Services\WaWeb\TemplatePayloadBuilder;
+use App\Services\WaWeb\WaWebDripService;
 use Illuminate\Support\Facades\Log;
 
 class CronController extends Controller
@@ -19,99 +24,96 @@ class CronController extends Controller
     {
         $campaigns = WaWebCampaign::whereIn('status', ['queued', 'processing'])
             ->where('scheduled_at', '<=', now())
-            ->with('device')
+            ->with(['device', 'template'])
             ->get();
 
-        $client = new BaileysClient();
+        $client     = new BaileysClient();
+        $dripHelper = new WaWebDripService($client);
 
         foreach ($campaigns as $campaign) {
-            $device = $campaign->device;
-            if (!$device || !$device->isAuthenticated()) {
+            // Overlap lock with 30-min stale recovery
+            if ($campaign->is_processing && $campaign->last_run_at && $campaign->last_run_at->gt(now()->subMinutes(30))) {
                 continue;
             }
 
-            $campaign->update(['status' => 'processing']);
-            $items = $campaign->items()->where('status', 'pending')->take(25)->get();
-
-            foreach ($items as $idx => $item) {
-                if ($idx > 0) {
-                    sleep(random_int(max(1, $campaign->delay_min_sec), max($campaign->delay_min_sec, $campaign->delay_max_sec)));
-                }
-
-                $text     = str_replace(['{{name}}', '{{phone}}'], [$item->recipient_name ?: $item->recipient_phone, $item->recipient_phone], (string) $campaign->body);
-                $mediaUrl = $campaign->media_path ? url($campaign->media_path) : null;
-
-                try {
-                    $payload = BaileysClient::formatMessagePayload($campaign->message_type, $text, $mediaUrl);
-                    $client->sendMessage($device->session_id, $item->recipient_phone, $payload);
-                    $item->update(['status' => 'sent', 'sent_at' => now()]);
-                    $campaign->increment('sent_count');
-                } catch (\Throwable $e) {
-                    $item->update(['status' => 'failed', 'error_message' => $e->getMessage()]);
-                    $campaign->increment('failed_count');
-                }
+            $device = $campaign->device;
+            if (!$device) {
+                continue;
             }
 
-            if (!$campaign->items()->where('status', 'pending')->exists()) {
-                $campaign->update(['status' => 'completed']);
+            $campaign->update([
+                'is_processing' => true,
+                'last_run_at'   => now(),
+                'status'        => 'processing',
+                'pause_reason'  => null,
+            ]);
+
+            try {
+                $client->syncOrReviveDevice($device);
+                $device->refresh();
+                if ($device->status !== 'authenticated') {
+                    $campaign->update([
+                        'status'       => 'paused',
+                        'pause_reason' => 'WhatsApp session is disconnected.',
+                    ]);
+                    continue;
+                }
+
+                $items      = $campaign->items()->where('status', 'pending')->take(25)->get();
+                $pausedBan  = false;
+
+                foreach ($items as $idx => $item) {
+                    if ($idx > 0 && !app()->runningUnitTests()) {
+                        sleep(random_int(max(1, $campaign->delay_min_sec), max($campaign->delay_min_sec, $campaign->delay_max_sec)));
+                    }
+
+                    $vars = [
+                        'name'  => $item->recipient_name ?: $item->recipient_phone,
+                        'phone' => $item->recipient_phone,
+                    ];
+
+                    if ($campaign->template_id && $campaign->template) {
+                        $payload = TemplatePayloadBuilder::fromTemplate($campaign->template, $vars);
+                    } elseif (!empty($campaign->meta)) {
+                        $payload = TemplatePayloadBuilder::buildBaileysPayload($campaign->message_type ?: 'text', $campaign->meta, $vars);
+                    } else {
+                        $text     = TemplatePayloadBuilder::replaceShortcodes((string) $campaign->body, $vars);
+                        $mediaUrl = MediaStorage::resolveTarget($campaign->media_path);
+                        $payload  = BaileysClient::formatMessagePayload($campaign->message_type ?: 'text', $text, $mediaUrl);
+                    }
+
+                    try {
+                        $client->sendMessage($device->session_id, $item->recipient_phone, $payload);
+                        $item->update(['status' => 'sent', 'sent_at' => now(), 'error_message' => null]);
+                        $campaign->increment('sent_count');
+                    } catch (\Throwable $e) {
+                        $errMsg = $e->getMessage();
+                        $item->update(['status' => 'failed', 'error_message' => $errMsg]);
+                        $campaign->increment('failed_count');
+
+                        if ($dripHelper->isBanOrRateLimit($errMsg)) {
+                            $campaign->update([
+                                'status'       => 'paused',
+                                'pause_reason' => 'Auto-paused for safety: ' . $errMsg,
+                            ]);
+                            $pausedBan = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!$pausedBan && !$campaign->items()->where('status', 'pending')->exists()) {
+                    $campaign->update(['status' => 'completed']);
+                }
+            } finally {
+                WaWebCampaign::where('id', $campaign->id)->update(['is_processing' => false]);
             }
         }
     }
 
     public function dispatchDripCampaigns(): void
     {
-        $drips = WaWebDripCampaign::where('status', 'active')
-            ->where('stop_batch', false)
-            ->with('device')
-            ->get();
-
-        $client = new BaileysClient();
-
-        foreach ($drips as $drip) {
-            $device = $drip->device;
-            if (!$device || !$device->isAuthenticated()) {
-                continue;
-            }
-
-            $steps = $drip->steps_json ?? [];
-            $items = WaWebDripItem::where('wa_web_drip_campaign_id', $drip->id)
-                ->where('status', 'pending')
-                ->where('next_send_at', '<=', now())
-                ->take(25)
-                ->get();
-
-            foreach ($items as $item) {
-                $stepIndex = (int) $item->current_step;
-                if (!isset($steps[$stepIndex])) {
-                    $item->update(['status' => 'completed']);
-                    continue;
-                }
-
-                $step = $steps[$stepIndex];
-                $text = str_replace(['{{name}}', '{{phone}}'], [$item->recipient_name ?: $item->recipient_phone, $item->recipient_phone], (string) ($step['message'] ?? ''));
-
-                try {
-                    $payload = BaileysClient::formatMessagePayload('text', $text);
-                    $client->sendMessage($device->session_id, $item->recipient_phone, $payload);
-
-                    $nextStep = $stepIndex + 1;
-                    if (isset($steps[$nextStep])) {
-                        $item->update([
-                            'current_step' => $nextStep,
-                            'next_send_at' => now()->addHours((int) ($steps[$nextStep]['delay_hours'] ?? 24)),
-                        ]);
-                    } else {
-                        $item->update(['current_step' => $nextStep, 'status' => 'completed']);
-                    }
-                } catch (\Throwable $e) {
-                    $item->update(['status' => 'failed', 'error_message' => $e->getMessage()]);
-                }
-            }
-
-            if (!WaWebDripItem::where('wa_web_drip_campaign_id', $drip->id)->where('status', 'pending')->exists()) {
-                $drip->update(['status' => 'completed']);
-            }
-        }
+        (new WaWebDripService())->processDueCampaigns();
     }
 
     public function runWarmers(): void
@@ -148,7 +150,22 @@ class CronController extends Controller
             (new BaileysClient())->sendMessage($sender->session_id, $receiver->phone_number, ['text' => $text]);
             $warmer->increment('sent_today');
             $warmer->update(['last_run_at' => now()]);
+            WaWebWarmerLog::create([
+                'wa_web_warmer_id'   => $warmer->id,
+                'sender_device_id'   => $sender->id,
+                'receiver_device_id' => $receiver->id,
+                'message'            => $text,
+                'status'             => 'sent',
+            ]);
         } catch (\Throwable $e) {
+            WaWebWarmerLog::create([
+                'wa_web_warmer_id'   => $warmer->id,
+                'sender_device_id'   => $sender->id,
+                'receiver_device_id' => $receiver->id,
+                'message'            => $text,
+                'status'             => 'failed',
+                'error_message'      => $e->getMessage(),
+            ]);
             Log::warning('WA Web warmer failed: ' . $e->getMessage());
         }
     }

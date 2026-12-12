@@ -14,10 +14,19 @@ class AppController extends Controller
     {
         $pageTitle = 'WhatsApp Web My Apps (API)';
         $user      = getParentUser();
-        $apps      = WaWebApp::where('user_id', $user->id)->with('device')->latest()->paginate(getPaginate());
-        $devices   = WaDevice::where('user_id', $user->id)->where('status', 'authenticated')->get();
+        $apps      = WaWebApp::where('user_id', $user->id)->with('device')->withCount('logs')->latest()->paginate(getPaginate());
+        $devices   = WaDevice::where('user_id', $user->id)->get();
 
         return view('Template::user.wa_web.apps.index', compact('pageTitle', 'apps', 'devices'));
+    }
+
+    public function show($id)
+    {
+        $user      = getParentUser();
+        $app       = WaWebApp::where('user_id', $user->id)->with('device')->findOrFail($id);
+        $pageTitle = 'API Integration Guide - ' . $app->name;
+
+        return view('Template::user.wa_web.apps.show', compact('pageTitle', 'app'));
     }
 
     public function store(Request $request)
@@ -34,7 +43,7 @@ class AppController extends Controller
         WaWebApp::create([
             'user_id'      => $user->id,
             'wa_device_id' => $device->id,
-            'name'         => $request->name,
+            'name'         => trim((string) $request->name),
             'app_key'      => 'wa_app_' . Str::random(24),
             'auth_key'     => Str::random(32),
             'webhook_url'  => $request->webhook_url,
@@ -42,6 +51,28 @@ class AppController extends Controller
         ]);
 
         $notify[] = ['success', 'App API credentials generated.'];
+        return back()->withNotify($notify);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'name'         => 'required|string|max:120',
+            'wa_device_id' => 'required|integer',
+            'webhook_url'  => 'nullable|url|max:255',
+        ]);
+
+        $user   = getParentUser();
+        $app    = WaWebApp::where('user_id', $user->id)->findOrFail($id);
+        $device = WaDevice::where('user_id', $user->id)->findOrFail($request->wa_device_id);
+
+        $app->update([
+            'name'         => trim((string) $request->name),
+            'wa_device_id' => $device->id,
+            'webhook_url'  => $request->webhook_url,
+        ]);
+
+        $notify[] = ['success', 'App configuration updated.'];
         return back()->withNotify($notify);
     }
 
@@ -68,7 +99,9 @@ class AppController extends Controller
     public function destroy($id)
     {
         $user = getParentUser();
-        WaWebApp::where('user_id', $user->id)->findOrFail($id)->delete();
+        $app  = WaWebApp::where('user_id', $user->id)->findOrFail($id);
+        $app->logs()->delete();
+        $app->delete();
 
         $notify[] = ['success', 'App deleted.'];
         return back()->withNotify($notify);

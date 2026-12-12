@@ -10,12 +10,25 @@ class WaWebCampaign extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'scheduled_at' => 'datetime',
+        'scheduled_at'  => 'datetime',
+        'last_run_at'   => 'datetime',
+        'meta'          => 'array',
+        'is_processing' => 'boolean',
     ];
 
     public function device()
     {
         return $this->belongsTo(WaDevice::class, 'wa_device_id');
+    }
+
+    public function group()
+    {
+        return $this->belongsTo(WaWebGroup::class, 'wa_web_group_id');
+    }
+
+    public function template()
+    {
+        return $this->belongsTo(WaWebTemplate::class, 'template_id');
     }
 
     public function items()

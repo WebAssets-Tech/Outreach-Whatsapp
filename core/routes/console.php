@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\WaWeb\CronController as WaWebCronController;
+use App\Models\WaWeb\WaWebDripCampaign;
+use App\Services\WaWeb\WaWebDripService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +20,24 @@ Artisan::command('wa-web:check-sessions', function () {
 })->purpose('Check all WhatsApp Web devices and auto-revive any dropped sessions with saved auth');
 
 Schedule::command('wa-web:check-sessions')->hourly();
+
+Artisan::command('wa-web:process-drips {--force}', function () {
+    $summary = (new WaWebDripService())->processDueCampaigns((bool) $this->option('force'));
+    $this->info(json_encode($summary));
+})->purpose('Process all due WhatsApp Web drip campaigns using anti-ban daily batching');
+
+Artisan::command('wa-web:process-drip {id} {--force}', function (int $id) {
+    $drip = WaWebDripCampaign::find($id);
+    if (!$drip) {
+        $this->error("Drip campaign #{$id} not found.");
+        return 1;
+    }
+    $summary = (new WaWebDripService())->processCampaign($drip, (bool) $this->option('force'));
+    $this->info(json_encode($summary));
+    return 0;
+})->purpose('Process a single WhatsApp Web drip campaign immediately');
+
+Schedule::command('wa-web:process-drips')->everyFiveMinutes();
 
 /*
  * Record the shipped migrations as applied without running them.

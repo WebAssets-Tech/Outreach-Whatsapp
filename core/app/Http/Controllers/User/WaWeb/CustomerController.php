@@ -12,15 +12,40 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class CustomerController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $pageTitle = 'WhatsApp Web Audience';
         $user      = getParentUser();
-        $customers = WaWebCustomer::where('user_id', $user->id)->with('groups')->latest()->paginate(getPaginate());
-        $groups    = WaWebGroup::where('user_id', $user->id)->get();
-        $devices   = WaDevice::where('user_id', $user->id)->where('status', 'authenticated')->get();
+        $search    = trim((string) $request->search);
+        $groupId   = $request->input('group_id');
 
-        return view('Template::user.wa_web.customers.index', compact('pageTitle', 'customers', 'groups', 'devices', 'user'));
+        $customers = WaWebCustomer::where('user_id', $user->id)
+            ->with('groups')
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                });
+            })
+            ->when($groupId, function ($q) use ($groupId) {
+                $q->whereHas('groups', fn ($g) => $g->where('wa-web-groups.id', $groupId));
+            })
+            ->latest()
+            ->paginate(getPaginate())
+            ->withQueryString();
+
+        $groups  = WaWebGroup::where('user_id', $user->id)->get();
+        $devices = WaDevice::where('user_id', $user->id)->where('status', 'authenticated')->get();
+
+        return view('Template::user.wa_web.customers.index', compact(
+            'pageTitle',
+            'customers',
+            'groups',
+            'devices',
+            'user',
+            'search',
+            'groupId'
+        ));
     }
 
     public function store(Request $request)
@@ -230,6 +255,82 @@ class CustomerController extends Controller
         $group->customers()->syncWithoutDetaching($ids);
 
         $notify[] = ['success', 'Selected contacts assigned to group.'];
+        return back()->withNotify($notify);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'name'      => 'nullable|string|max:150',
+            'phone'     => 'required|string|max:40',
+            'group_ids' => 'nullable|array',
+            'group_ids.*' => 'integer',
+        ]);
+
+        $user     = getParentUser();
+        $customer = WaWebCustomer::where('user_id', $user->id)->findOrFail($id);
+        $phone    = preg_replace('/\D+/', '', (string) $request->phone);
+
+        if (strlen($phone) < 7) {
+            $notify[] = ['error', 'Enter a valid phone number with country code.'];
+            return back()->withNotify($notify);
+        }
+
+        $customer->update([
+            'name'  => trim((string) $request->name) ?: $phone,
+            'phone' => $phone,
+        ]);
+
+        if ($request->has('group_ids')) {
+            $validGroupIds = WaWebGroup::where('user_id', $user->id)
+                ->whereIn('id', (array) $request->group_ids)
+                ->pluck('id')
+                ->all();
+            $customer->groups()->sync($validGroupIds);
+        }
+
+        $notify[] = ['success', 'Contact updated successfully.'];
+        return back()->withNotify($notify);
+    }
+
+    public function bulkAction(Request $request)
+    {
+        $request->validate([
+            'action'          => 'required|in:bulk_delete,bulk_assign_group,delete_all',
+            'customer_ids'    => 'nullable|array',
+            'customer_ids.*'  => 'integer',
+            'wa_web_group_id' => 'nullable|integer',
+        ]);
+
+        $user   = getParentUser();
+        $action = $request->action;
+
+        if ($action === 'delete_all') {
+            $count = WaWebCustomer::where('user_id', $user->id)->count();
+            WaWebCustomer::where('user_id', $user->id)->delete();
+            $notify[] = ['success', "Deleted {$count} contacts from Web Audience."];
+            return back()->withNotify($notify);
+        }
+
+        $ids = WaWebCustomer::where('user_id', $user->id)
+            ->whereIn('id', (array) $request->customer_ids)
+            ->pluck('id')
+            ->all();
+
+        if ($ids === []) {
+            $notify[] = ['error', 'Select at least one contact first.'];
+            return back()->withNotify($notify);
+        }
+
+        if ($action === 'bulk_delete') {
+            WaWebCustomer::where('user_id', $user->id)->whereIn('id', $ids)->delete();
+            $notify[] = ['success', count($ids) . ' contacts deleted.'];
+            return back()->withNotify($notify);
+        }
+
+        $group = WaWebGroup::where('user_id', $user->id)->findOrFail($request->wa_web_group_id);
+        $group->customers()->syncWithoutDetaching($ids);
+        $notify[] = ['success', count($ids) . " contacts assigned to {$group->name}."];
         return back()->withNotify($notify);
     }
 

@@ -22,10 +22,58 @@
         </div>
 
         <div class="dashboard-container__body">
+            {{-- Filter & Bulk Actions Bar --}}
+            <div class="card custom--card mb-4">
+                <div class="card-body">
+                    <form method="GET" action="{{ route('user.wa_web.customers.index') }}" class="row g-2 align-items-end mb-3">
+                        <div class="col-md-5">
+                            <label class="label-two fs-12 mb-1">@lang('Search Name or Phone')</label>
+                            <input type="text" name="search" value="{{ $search ?? '' }}" class="form--control form-two" placeholder="@lang('Search contact...')">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="label-two fs-12 mb-1">@lang('Filter by Group')</label>
+                            <select name="group_id" class="form--control form-two">
+                                <option value="">@lang('All Groups')</option>
+                                @foreach ($groups as $g)
+                                    <option value="{{ $g->id }}" @selected(($groupId ?? '') == $g->id)>{{ __($g->name) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex gap-2">
+                            <button type="submit" class="btn btn--base flex-grow-1"><i class="las la-search"></i> @lang('Filter')</button>
+                            @if (!empty($search) || !empty($groupId))
+                                <a href="{{ route('user.wa_web.customers.index') }}" class="btn btn--dark"><i class="las la-times"></i></a>
+                            @endif
+                        </div>
+                    </form>
+
+                    <form id="bulkCustomersForm" action="{{ route('user.wa_web.customers.bulk_action') }}" method="POST" class="d-flex flex-wrap align-items-center gap-2 border-top pt-3">
+                        @csrf
+                        <input type="hidden" name="action" id="bulkActionInput" value="">
+                        <select name="wa_web_group_id" id="bulkGroupSelect" class="form--control form-two" style="max-width: 240px;">
+                            <option value="">@lang('Assign selected to group...')</option>
+                            @foreach ($groups as $g)
+                                <option value="{{ $g->id }}">{{ __($g->name) }}</option>
+                            @endforeach
+                        </select>
+                        <button type="button" class="btn btn--info btn-sm" id="btnBulkAssign">
+                            <i class="las la-folder-plus"></i> @lang('Assign Selected')
+                        </button>
+                        <button type="button" class="btn btn--danger btn-sm" id="btnBulkDelete">
+                            <i class="las la-trash"></i> @lang('Delete Selected')
+                        </button>
+                        <button type="button" class="btn btn-outline-danger btn-sm ms-auto" id="btnDeleteAllCustomers">
+                            <i class="las la-exclamation-triangle"></i> @lang('Delete All')
+                        </button>
+                    </form>
+                </div>
+            </div>
+
             <div class="dashboard-table">
                 <table class="table table--responsive--lg">
                     <thead>
                         <tr>
+                            <th style="width: 38px;"><input type="checkbox" id="chkAllCustomers"></th>
                             <th>@lang('Name')</th>
                             <th>@lang('Phone')</th>
                             <th>@lang('Source')</th>
@@ -36,15 +84,25 @@
                     <tbody>
                         @forelse ($customers as $c)
                             <tr>
+                                <td><input type="checkbox" class="customerRowChk" name="customer_ids[]" form="bulkCustomersForm" value="{{ $c->id }}"></td>
                                 <td>{{ __($c->name) }}</td>
                                 <td>{{ $c->phone }}</td>
                                 <td><span class="badge badge--info">{{ strtoupper($c->source) }}</span></td>
                                 <td>{{ $c->groups->pluck('name')->implode(', ') ?: '-' }}</td>
                                 <td>
-                                    <form action="{{ route('user.wa_web.customers.destroy', $c->id) }}" method="POST" class="d-inline">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="btn btn--danger btn-sm">@lang('Delete')</button>
-                                    </form>
+                                    <div class="btn--group">
+                                        <button type="button" class="btn btn--base btn-sm editCustomerBtn"
+                                            data-action="{{ route('user.wa_web.customers.update', $c->id) }}"
+                                            data-name="{{ $c->name }}"
+                                            data-phone="{{ $c->phone }}"
+                                            data-groups='@json($c->groups->pluck("id")->values())'>
+                                            <i class="las la-edit"></i> @lang('Edit')
+                                        </button>
+                                        <form action="{{ route('user.wa_web.customers.destroy', $c->id) }}" method="POST" class="d-inline">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="btn btn--danger btn-sm">@lang('Delete')</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -180,4 +238,65 @@
             </div>
         </div>
     </div>
+
+    <div class="modal custom--modal fade" id="editCustomerModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">@lang('Edit Contact')</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <form id="editCustomerForm" method="POST">
+                    @csrf
+                    <div class="modal-body">
+                        <div class="form-group"><label class="label-two">@lang('Name')</label><input type="text" name="name" id="editCustName" class="form--control form-two"></div>
+                        <div class="form-group"><label class="label-two">@lang('Phone (with country code)')*</label><input type="text" name="phone" id="editCustPhone" class="form--control form-two" required></div>
+                        <div class="form-group mb-0">
+                            <label class="label-two">@lang('Groups')</label>
+                            <select name="group_ids[]" id="editCustGroups" class="form--control form-two" multiple size="4">
+                                @foreach ($groups as $g)
+                                    <option value="{{ $g->id }}">{{ __($g->name) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer"><button type="submit" class="btn btn--base btn-shadow w-100">@lang('Update Contact')</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection
+
+@push('script')
+    <script>
+        (function($) {
+            "use strict";
+            $('#chkAllCustomers').on('change', function() {
+                $('.customerRowChk').prop('checked', this.checked);
+            });
+            $('.editCustomerBtn').on('click', function() {
+                const btn = $(this);
+                $('#editCustomerForm').attr('action', btn.data('action'));
+                $('#editCustName').val(btn.data('name'));
+                $('#editCustPhone').val(btn.data('phone'));
+                const grpIds = (btn.data('groups') || []).map(String);
+                $('#editCustGroups option').each(function() {
+                    $(this).prop('selected', grpIds.includes(String(this.value)));
+                });
+                new bootstrap.Modal(document.getElementById('editCustomerModal')).show();
+            });
+            $('#btnBulkAssign').on('click', function() {
+                if (!$('#bulkGroupSelect').val()) { notify('error', 'Choose a target group first.'); return; }
+                $('#bulkActionInput').val('bulk_assign_group');
+                document.getElementById('bulkCustomersForm').submit();
+            });
+            $('#btnBulkDelete').on('click', function() {
+                if (!confirm('Delete selected contacts?')) return;
+                $('#bulkActionInput').val('bulk_delete');
+                document.getElementById('bulkCustomersForm').submit();
+            });
+            $('#btnDeleteAllCustomers').on('click', function() {
+                if (!confirm('Delete ALL contacts from your Web Audience? This cannot be undone.')) return;
+                $('#bulkActionInput').val('delete_all');
+                document.getElementById('bulkCustomersForm').submit();
+            });
+        })(jQuery);
+    </script>
+@endpush

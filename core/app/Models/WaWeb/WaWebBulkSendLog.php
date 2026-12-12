@@ -10,8 +10,16 @@ class WaWebBulkSendLog extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'payload' => 'array',
+        'payload'      => 'array',
+        'device_ids'   => 'array',
+        'meta'         => 'array',
+        'results_json' => 'array',
     ];
+
+    public function template()
+    {
+        return $this->belongsTo(WaWebTemplate::class, 'template_id');
+    }
 
     public function device()
     {

@@ -167,6 +167,14 @@
                             <i class="las la-music fs-5 text-warning"></i>
                             <span>@lang('Audio File')</span>
                         </button>
+                        <button type="button" class="wa-web-attach-item" data-type="location">
+                            <i class="las la-map-marker fs-5 text-danger"></i>
+                            <span>@lang('Share Location')</span>
+                        </button>
+                        <button type="button" class="wa-web-attach-item" data-type="poll">
+                            <i class="las la-poll fs-5 text-success"></i>
+                            <span>@lang('Create Poll')</span>
+                        </button>
                     </div>
 
                     <input type="file" id="waWebFileDoc" class="d-none" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip">
@@ -318,6 +326,40 @@
                         </button>
                     </form>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Location & Poll Quick-Send Modal --}}
+    <div class="modal custom--modal fade" id="waWebSpecialSendModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="waWebSpecialModalTitle">@lang('Send Location / Poll')</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="waWebSpecialSendForm" class="no-submit-loader">
+                    @csrf
+                    <input type="hidden" name="type" id="waWebSpecialTypeInput" value="location">
+                    <div class="modal-body">
+                        <div id="waChatLocationFields">
+                            <div class="row gy-2">
+                                <div class="col-6"><label class="label-two">@lang('Latitude')*</label><input type="number" step="any" name="latitude" id="chatLatInput" class="form--control form-two" placeholder="25.204849"></div>
+                                <div class="col-6"><label class="label-two">@lang('Longitude')*</label><input type="number" step="any" name="longitude" id="chatLngInput" class="form--control form-two" placeholder="55.270783"></div>
+                            </div>
+                        </div>
+                        <div id="waChatPollFields" class="d-none">
+                            <div class="form-group"><label class="label-two">@lang('Poll Question')*</label><input type="text" name="poll_name" id="chatPollNameInput" class="form--control form-two" placeholder="@lang('Ask a question...')"></div>
+                            <div class="form-group"><label class="label-two">@lang('Option #1')*</label><input type="text" name="poll_values[]" class="form--control form-two chat-poll-opt"></div>
+                            <div class="form-group"><label class="label-two">@lang('Option #2')*</label><input type="text" name="poll_values[]" class="form--control form-two chat-poll-opt"></div>
+                            <div class="form-group"><label class="label-two">@lang('Option #3 (Optional)')</label><input type="text" name="poll_values[]" class="form--control form-two chat-poll-opt"></div>
+                            <div class="form-group mb-0"><label class="label-two">@lang('Max Selectable')*</label><input type="number" name="selectable_count" value="1" min="1" max="3" class="form--control form-two"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn--base btn-shadow w-100">@lang('Send Now')</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -825,6 +867,30 @@
                 if (t === 'document') $('#waWebFileDoc').click();
                 else if (t === 'media') $('#waWebFileMedia').click();
                 else if (t === 'audio') $('#waWebFileAudio').click();
+                else if (t === 'location' || t === 'poll') {
+                    $('#waWebSpecialTypeInput').val(t);
+                    $('#waWebSpecialModalTitle').text(t === 'location' ? "@lang('Share Location Pin')" : "@lang('Create Interactive Poll')");
+                    $('#waChatLocationFields').toggleClass('d-none', t !== 'location');
+                    $('#waChatPollFields').toggleClass('d-none', t !== 'poll');
+                    new bootstrap.Modal(document.getElementById('waWebSpecialSendModal')).show();
+                }
+            });
+
+            $('#waWebSpecialSendForm').on('submit', function(e) {
+                e.preventDefault();
+                if (!activeChatId) return;
+                $.post(sendRoute.replace(':id', activeChatId), $(this).serialize())
+                    .done(function(res) {
+                        if (res.status === 'error') {
+                            notify('error', res.message?.[0] || 'Failed to send');
+                            return;
+                        }
+                        bootstrap.Modal.getInstance(document.getElementById('waWebSpecialSendModal'))?.hide();
+                        runPoll();
+                    })
+                    .fail(function(xhr) {
+                        notify('error', xhr.responseJSON?.message?.[0] || 'Failed to send');
+                    });
             });
 
             function openAttachmentModal(file) {
