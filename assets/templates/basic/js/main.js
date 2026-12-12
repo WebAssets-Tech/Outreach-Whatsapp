@@ -369,8 +369,13 @@
     var inputElements = $('input,select,textarea');
     $.each(inputElements, function (index, element) {
         element = $(element);
-        element.closest('.form-group').find('label').attr('for', element.attr('name'));
-        element.attr('id', element.attr('name'))
+        var resolvedId = element.attr('id') || element.attr('name');
+        if (!element.attr('id') && resolvedId) {
+            element.attr('id', resolvedId);
+        }
+        if (resolvedId) {
+            element.closest('.form-group').find('label').attr('for', resolvedId);
+        }
     });
 
     //  Password show hide

@@ -175,7 +175,7 @@
             const templatesMap = @json($templatesJson);
             let abortBulk = false;
 
-            $('#bulkTemplatePicker').on('change', function() {
+            $('#waBulkSendForm').find('[name="template_id"]').on('change', function() {
                 const tplId = $(this).val();
                 if (tplId && templatesMap[tplId] && window.WaWebRichComposer?.instances?.waBulkSendComposer) {
                     window.WaWebRichComposer.instances.waBulkSendComposer.setTemplate(templatesMap[tplId]);

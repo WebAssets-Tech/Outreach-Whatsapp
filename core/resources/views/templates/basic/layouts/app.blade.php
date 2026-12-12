@@ -52,11 +52,11 @@
     <script src="{{ asset('assets/global/js/jquery-3.7.1.min.js') }}"></script>
     <script src="{{ asset('assets/global/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset($activeTemplateTrue . 'js/wow.min.js') }}"></script>
-    <script src="{{ asset($activeTemplateTrue . 'js/main.js') }}"></script>
+    <script src="{{ asset($activeTemplateTrue . 'js/main.js') }}?v={{ @filemtime(dirname(base_path()) . '/' . $activeTemplateTrue . 'js/main.js') ?: (@filemtime(public_path($activeTemplateTrue . 'js/main.js')) ?: 1) }}"></script>
 
     @stack('script-lib')
 
-    <script src="{{ asset('assets/global/js/global.js') }}"></script>
+    <script src="{{ asset('assets/global/js/global.js') }}?v={{ @filemtime(dirname(base_path()) . '/assets/global/js/global.js') ?: (@filemtime(public_path('assets/global/js/global.js')) ?: 1) }}"></script>
     @php echo loadExtension('tawk-chat') @endphp
 
     @include('partials.notify')

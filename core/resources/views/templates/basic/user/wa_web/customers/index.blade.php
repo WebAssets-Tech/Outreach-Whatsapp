@@ -73,7 +73,7 @@
                 <table class="table table--responsive--lg">
                     <thead>
                         <tr>
-                            <th style="width: 38px;"><input type="checkbox" id="chkAllCustomers"></th>
+                            <th style="width: 38px;"><input type="checkbox" id="chkAllCustomers" data-wa-el="chk-all-customers"></th>
                             <th>@lang('Name')</th>
                             <th>@lang('Phone')</th>
                             <th>@lang('Source')</th>
@@ -268,34 +268,37 @@
     <script>
         (function($) {
             "use strict";
-            $('#chkAllCustomers').on('change', function() {
+            const $bulkForm = $('#bulkCustomersForm');
+            const $editForm = $('#editCustomerForm');
+
+            $('[data-wa-el="chk-all-customers"]').on('change', function() {
                 $('.customerRowChk').prop('checked', this.checked);
             });
             $('.editCustomerBtn').on('click', function() {
                 const btn = $(this);
-                $('#editCustomerForm').attr('action', btn.data('action'));
-                $('#editCustName').val(btn.data('name'));
-                $('#editCustPhone').val(btn.data('phone'));
+                $editForm.attr('action', btn.data('action'));
+                $editForm.find('[name="name"]').val(btn.data('name'));
+                $editForm.find('[name="phone"]').val(btn.data('phone'));
                 const grpIds = (btn.data('groups') || []).map(String);
-                $('#editCustGroups option').each(function() {
+                $editForm.find('[name="group_ids[]"] option').each(function() {
                     $(this).prop('selected', grpIds.includes(String(this.value)));
                 });
                 new bootstrap.Modal(document.getElementById('editCustomerModal')).show();
             });
             $('#btnBulkAssign').on('click', function() {
-                if (!$('#bulkGroupSelect').val()) { notify('error', 'Choose a target group first.'); return; }
-                $('#bulkActionInput').val('bulk_assign_group');
-                document.getElementById('bulkCustomersForm').submit();
+                if (!$bulkForm.find('[name="wa_web_group_id"]').val()) { notify('error', 'Choose a target group first.'); return; }
+                $bulkForm.find('[name="action"]').val('bulk_assign_group');
+                $bulkForm[0]?.submit();
             });
             $('#btnBulkDelete').on('click', function() {
                 if (!confirm('Delete selected contacts?')) return;
-                $('#bulkActionInput').val('bulk_delete');
-                document.getElementById('bulkCustomersForm').submit();
+                $bulkForm.find('[name="action"]').val('bulk_delete');
+                $bulkForm[0]?.submit();
             });
             $('#btnDeleteAllCustomers').on('click', function() {
                 if (!confirm('Delete ALL contacts from your Web Audience? This cannot be undone.')) return;
-                $('#bulkActionInput').val('delete_all');
-                document.getElementById('bulkCustomersForm').submit();
+                $bulkForm.find('[name="action"]').val('delete_all');
+                $bulkForm[0]?.submit();
             });
         })(jQuery);
     </script>

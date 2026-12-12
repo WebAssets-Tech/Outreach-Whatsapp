@@ -370,4 +370,25 @@ class DripCampaignParityTest extends TestCase
         $this->assertSame(1, $recovered['sent']);
         $this->assertFalse($drip->fresh()->is_processing);
     }
+
+    public function test_drip_form_and_theme_scripts_preserve_element_ids(): void
+    {
+        $response = $this->actingAs($this->user)->get(route('user.wa_web.drip.create'));
+        $response->assertOk()
+            ->assertSee('data-wa-el="dev-rot-switch"', false)
+            ->assertDontSee("getElementById('waDripDeviceRotSwitch')", false);
+
+        $html = $response->getContent();
+        $this->assertMatchesRegularExpression('/main\.js\?v=\d{8,}/', $html);
+        $this->assertMatchesRegularExpression('/global\.js\?v=\d{8,}/', $html);
+
+        $root = dirname(base_path());
+        $globalJs = file_get_contents($root . '/assets/global/js/global.js');
+        $mainJs   = file_get_contents($root . '/assets/templates/basic/js/main.js');
+
+        $this->assertNotFalse($globalJs);
+        $this->assertNotFalse($mainJs);
+        $this->assertStringContainsString("!element.attr('id')", $globalJs);
+        $this->assertStringContainsString("!element.attr('id')", $mainJs);
+    }
 }

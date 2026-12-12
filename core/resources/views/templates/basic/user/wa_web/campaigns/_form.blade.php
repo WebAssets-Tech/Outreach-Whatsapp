@@ -15,7 +15,7 @@
     ];
 @endphp
 
-<form action="{{ $actionUrl }}" method="POST" enctype="multipart/form-data">
+<form id="waCampaignForm" action="{{ $actionUrl }}" method="POST" enctype="multipart/form-data">
     @csrf
     <div class="row gy-4">
         <div class="col-lg-7">
@@ -161,7 +161,7 @@
         (function($) {
             "use strict";
             const templatesMap = @json($templatesJson);
-            $('#campaignTemplatePicker').on('change', function() {
+            $('#waCampaignForm').find('[name="template_id"]').on('change', function() {
                 const tplId = $(this).val();
                 if (tplId && templatesMap[tplId] && window.WaWebRichComposer?.instances?.waCampaignComposer) {
                     window.WaWebRichComposer.instances.waCampaignComposer.setTemplate(templatesMap[tplId]);

@@ -131,28 +131,29 @@ Just checking in for today's update.</textarea>
             "use strict";
             const storeUrl = @json(route('user.wa_web.warmer.store'));
             const modalEl = document.getElementById('warmerModal');
+            const $wrmForm = $('#warmerModalForm');
 
             $('#openNewWarmerBtn').on('click', function() {
                 $('#warmerModalTitle').text('Create Number Warmer');
-                $('#warmerModalForm').attr('action', storeUrl);
-                $('#wrmTitle').val('');
-                $('#wrmInterval').val(30);
-                $('#wrmLimit').val(20);
-                $('#wrmDataset').val('');
+                $wrmForm.attr('action', storeUrl);
+                $wrmForm.find('[name="title"]').val('');
+                $wrmForm.find('[name="interval_minutes"]').val(30);
+                $wrmForm.find('[name="daily_limit"]').val(20);
+                $wrmForm.find('[name="dataset_text"]').val('');
                 new bootstrap.Modal(modalEl).show();
             });
 
             $('.editWarmerBtn').on('click', function() {
                 const btn = $(this);
                 $('#warmerModalTitle').text('Edit Number Warmer');
-                $('#warmerModalForm').attr('action', btn.data('action'));
-                $('#wrmTitle').val(btn.data('title'));
-                $('#wrmInterval').val(btn.data('interval'));
-                $('#wrmLimit').val(btn.data('limit'));
-                $('#wrmMessages').val(btn.data('messages') || '');
-                $('#wrmDataset').val(btn.data('dataset') || '');
+                $wrmForm.attr('action', btn.data('action'));
+                $wrmForm.find('[name="title"]').val(btn.data('title'));
+                $wrmForm.find('[name="interval_minutes"]').val(btn.data('interval'));
+                $wrmForm.find('[name="daily_limit"]').val(btn.data('limit'));
+                $wrmForm.find('[name="messages_text"]').val(btn.data('messages') || '');
+                $wrmForm.find('[name="dataset_text"]').val(btn.data('dataset') || '');
                 const ids = (btn.data('devices') || []).map(String);
-                $('#wrmDevices option').each(function() {
+                $wrmForm.find('[name="device_ids[]"] option').each(function() {
                     $(this).prop('selected', ids.includes(String(this.value)));
                 });
                 new bootstrap.Modal(modalEl).show();

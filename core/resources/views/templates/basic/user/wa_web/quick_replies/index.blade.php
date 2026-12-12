@@ -159,31 +159,33 @@
             "use strict";
             const storeUrl = @json(route('user.wa_web.quick_replies.store'));
             const modalEl = document.getElementById('quickReplyModal');
+            const $qrForm = $('#qrModalForm');
 
             function syncQrType() {
-                const isTpl = $('#qrTypeSelect').val() === 'template';
+                const isTpl = $qrForm.find('[name="type"]').val() === 'template';
                 $('#qrTemplateWrap').toggleClass('d-none', !isTpl);
                 $('#qrMessageWrap').toggleClass('d-none', isTpl);
-                $('#qrMessageInput').prop('required', !isTpl);
-                $('#qrTemplateSelect').prop('required', isTpl);
+                $qrForm.find('[name="message"]').prop('required', !isTpl);
+                $qrForm.find('[name="template_id"]').prop('required', isTpl);
             }
 
-            $('#qrTypeSelect').on('change', syncQrType);
+            $qrForm.find('[name="type"]').on('change', syncQrType);
 
             $('.qr-chip').on('click', function() {
-                const ta = document.getElementById('qrMessageInput');
+                const ta = $qrForm.find('[name="message"]')[0];
+                if (!ta) return;
                 ta.value += (ta.value ? ' ' : '') + $(this).data('chip');
                 ta.focus();
             });
 
             $('#openNewQuickReplyBtn').on('click', function() {
                 $('#qrModalTitle').text('Add Quick Reply');
-                $('#qrModalForm').attr('action', storeUrl);
-                $('#qrTitleInput').val('');
-                $('#qrDeviceSelect').val('');
-                $('#qrTypeSelect').val('text');
-                $('#qrTemplateSelect').val('');
-                $('#qrMessageInput').val('');
+                $qrForm.attr('action', storeUrl);
+                $qrForm.find('[name="title"]').val('');
+                $qrForm.find('[name="wa_device_id"]').val('');
+                $qrForm.find('[name="type"]').val('text');
+                $qrForm.find('[name="template_id"]').val('');
+                $qrForm.find('[name="message"]').val('');
                 syncQrType();
                 new bootstrap.Modal(modalEl).show();
             });
@@ -191,12 +193,12 @@
             $('.editQuickReplyBtn').on('click', function() {
                 const btn = $(this);
                 $('#qrModalTitle').text('Edit Quick Reply');
-                $('#qrModalForm').attr('action', btn.data('action'));
-                $('#qrTitleInput').val(btn.data('title'));
-                $('#qrDeviceSelect').val(btn.data('device-id') || '');
-                $('#qrTypeSelect').val(btn.data('type') || 'text');
-                $('#qrTemplateSelect').val(btn.data('template-id') || '');
-                $('#qrMessageInput').val(btn.data('message') || '');
+                $qrForm.attr('action', btn.data('action'));
+                $qrForm.find('[name="title"]').val(btn.data('title'));
+                $qrForm.find('[name="wa_device_id"]').val(btn.data('device-id') || '');
+                $qrForm.find('[name="type"]').val(btn.data('type') || 'text');
+                $qrForm.find('[name="template_id"]').val(btn.data('template-id') || '');
+                $qrForm.find('[name="message"]').val(btn.data('message') || '');
                 syncQrType();
                 new bootstrap.Modal(modalEl).show();
             });

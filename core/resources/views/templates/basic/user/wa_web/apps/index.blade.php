@@ -105,12 +105,13 @@
             "use strict";
             const storeUrl = @json(route('user.wa_web.apps.store'));
             const modalEl = document.getElementById('appFormModal');
+            const $appForm = $('#appModalForm');
 
             $('#openNewAppBtn').on('click', function() {
                 $('#appModalTitle').text('Create WhatsApp Web App');
-                $('#appModalForm').attr('action', storeUrl);
-                $('#appNameInput').val('');
-                $('#appWebhookInput').val('');
+                $appForm.attr('action', storeUrl);
+                $appForm.find('[name="name"]').val('');
+                $appForm.find('[name="webhook_url"]').val('');
                 $('#appModalSubmitBtn').text('Generate Keys');
                 new bootstrap.Modal(modalEl).show();
             });
@@ -118,10 +119,10 @@
             $('.editAppBtn').on('click', function() {
                 const btn = $(this);
                 $('#appModalTitle').text('Edit WhatsApp Web App');
-                $('#appModalForm').attr('action', btn.data('action'));
-                $('#appNameInput').val(btn.data('name'));
-                $('#appDeviceSelect').val(btn.data('device-id'));
-                $('#appWebhookInput').val(btn.data('webhook') || '');
+                $appForm.attr('action', btn.data('action'));
+                $appForm.find('[name="name"]').val(btn.data('name'));
+                $appForm.find('[name="wa_device_id"]').val(btn.data('device-id'));
+                $appForm.find('[name="webhook_url"]').val(btn.data('webhook') || '');
                 $('#appModalSubmitBtn').text('Update App');
                 new bootstrap.Modal(modalEl).show();
             });

@@ -85,10 +85,10 @@
                     </div>
 
                     <div id="arTemplateWrap" class="{{ $sourceMode === 'template' ? '' : 'd-none' }}">
-                        <input type="hidden" name="message_type" value="template" id="arTplTypeInput" {{ $sourceMode === 'template' ? '' : 'disabled' }}>
+                        <input type="hidden" name="message_type" value="template" id="arTplTypeInput" data-ar-el="tpl-type" {{ $sourceMode === 'template' ? '' : 'disabled' }}>
                         <div class="form-group mb-0">
                             <label class="label-two">@lang('Choose Saved Local Template')*</label>
-                            <select name="template_id" id="arTemplateSelect" class="form--control form-two" {{ $sourceMode === 'template' ? '' : 'disabled' }}>
+                            <select name="template_id" id="arTemplateSelect" data-ar-el="tpl-select" class="form--control form-two" {{ $sourceMode === 'template' ? '' : 'disabled' }}>
                                 <option value="">@lang('-- Choose Template --')</option>
                                 @foreach ($templates as $tpl)
                                     <option value="{{ $tpl->id }}" @selected(old('template_id', $rule->template_id) == $tpl->id)>
@@ -137,19 +137,22 @@
 
                 const compWrap = document.getElementById('arComposerWrap');
                 const tplWrap = document.getElementById('arTemplateWrap');
+                const tplTypeInput = tplWrap?.querySelector('[data-ar-el="tpl-type"]');
+                const tplSel = tplWrap?.querySelector('[data-ar-el="tpl-select"]');
                 compWrap.classList.toggle('d-none', next !== 'composer');
                 tplWrap.classList.toggle('d-none', next !== 'template');
 
-                compWrap.querySelector('[data-wa-type-input]').disabled = (next !== 'composer');
+                const compType = compWrap.querySelector('[data-wa-type-input]');
+                if (compType) compType.disabled = (next !== 'composer');
                 compWrap.querySelectorAll('[data-wa-pane]').forEach(p => {
                     const pAct = !p.classList.contains('d-none') && next === 'composer';
                     p.querySelectorAll('input, textarea, select').forEach(i => i.disabled = !pAct);
                 });
-                document.getElementById('arTplTypeInput').disabled = (next !== 'template');
-                document.getElementById('arTemplateSelect').disabled = (next !== 'template');
+                if (tplTypeInput) tplTypeInput.disabled = (next !== 'template');
+                if (tplSel) tplSel.disabled = (next !== 'template');
 
                 if (next === 'template') {
-                    const id = document.getElementById('arTemplateSelect').value;
+                    const id = tplSel?.value;
                     if (id && templatesMap[id] && window.WaWebPhonePreview) {
                         window.WaWebPhonePreview.render('waAutoReplyPreview', templatesMap[id]);
                     }
@@ -159,8 +162,12 @@
             }
 
             document.querySelectorAll('[data-ar-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.arMode)));
-            document.getElementById('arTemplateSelect')?.addEventListener('change', () => setMode('template'));
-            document.addEventListener('DOMContentLoaded', () => setTimeout(() => setMode(mode), 25));
+            document.querySelector('[data-ar-el="tpl-select"]')?.addEventListener('change', () => setMode('template'));
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => setTimeout(() => setMode(mode), 25));
+            } else {
+                setTimeout(() => setMode(mode), 25);
+            }
         })();
     </script>
 @endpush

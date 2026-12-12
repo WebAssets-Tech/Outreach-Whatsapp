@@ -868,7 +868,7 @@
                 else if (t === 'media') $('#waWebFileMedia').click();
                 else if (t === 'audio') $('#waWebFileAudio').click();
                 else if (t === 'location' || t === 'poll') {
-                    $('#waWebSpecialTypeInput').val(t);
+                    $('#waWebSpecialSendForm').find('[name="type"]').val(t);
                     $('#waWebSpecialModalTitle').text(t === 'location' ? "@lang('Share Location Pin')" : "@lang('Create Interactive Poll')");
                     $('#waChatLocationFields').toggleClass('d-none', t !== 'location');
                     $('#waChatPollFields').toggleClass('d-none', t !== 'poll');

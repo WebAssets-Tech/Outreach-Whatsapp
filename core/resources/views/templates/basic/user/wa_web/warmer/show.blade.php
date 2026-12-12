@@ -25,7 +25,7 @@
                             <div class="row gy-2 mb-3">
                                 <div class="col-md-6">
                                     <label class="label-two fs-12">@lang('Device A (Sender)')</label>
-                                    <select id="qnaDevA" class="form--control form-two">
+                                    <select id="qnaDevA" data-wa-el="qna-dev-a" class="form--control form-two">
                                         @foreach ($devices as $dev)
                                             <option value="{{ $dev->id }}">{{ __($dev->title) }}</option>
                                         @endforeach
@@ -33,7 +33,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="label-two fs-12">@lang('Device B (Responder)')</label>
-                                    <select id="qnaDevB" class="form--control form-two">
+                                    <select id="qnaDevB" data-wa-el="qna-dev-b" class="form--control form-two">
                                         @foreach ($devices as $idx => $dev)
                                             <option value="{{ $dev->id }}" @selected($idx === 1)>{{ __($dev->title) }}</option>
                                         @endforeach
@@ -41,7 +41,7 @@
                                 </div>
                                 <div class="col-12">
                                     <label class="label-two fs-12">@lang('Pause Between Turns (Seconds):') <strong id="qnaDelayVal">4</strong>s</label>
-                                    <input type="range" id="qnaDelayRange" class="form-range" min="1" max="20" value="4">
+                                    <input type="range" id="qnaDelayRange" data-wa-el="qna-delay-range" class="form-range" min="1" max="20" value="4">
                                 </div>
                             </div>
 
@@ -108,22 +108,22 @@
             const runStepUrl = @json(route('user.wa_web.warmer.run_step', $warmer->id));
             const csrf = @json(csrf_token());
 
-            $('#qnaDelayRange').on('input', function() {
+            $('[data-wa-el="qna-delay-range"]').on('input', function() {
                 $('#qnaDelayVal').text(this.value);
             });
 
             const waitMs = ms => new Promise(r => setTimeout(r, ms));
 
             $('#qnaStartBtn').on('click', async function() {
-                const devA = $('#qnaDevA').val();
-                const devB = $('#qnaDevB').val();
+                const devA = $('[data-wa-el="qna-dev-a"]').val();
+                const devB = $('[data-wa-el="qna-dev-b"]').val();
                 if (!devA || !devB || devA === devB) {
                     notify('error', 'Choose two different devices.');
                     return;
                 }
                 const $btn = $(this).prop('disabled', true);
                 const feed = $('#qnaLiveFeed').empty();
-                const delayMs = parseInt($('#qnaDelayRange').val(), 10) * 1000;
+                const delayMs = parseInt($('[data-wa-el="qna-delay-range"]').val(), 10) * 1000;
 
                 for (let i = 0; i < dataset.length; i++) {
                     const pair = dataset[i];

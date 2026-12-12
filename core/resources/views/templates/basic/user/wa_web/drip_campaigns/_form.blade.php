@@ -42,7 +42,7 @@
                         <div class="col-md-5">
                             <div class="form-group mb-0">
                                 <label class="label-two">@lang('Execution Engine')</label>
-                                <select name="drip_mode" id="waDripModeSelect" class="form--control form-two">
+                                <select name="drip_mode" id="waDripModeSelect" data-wa-el="drip-mode" class="form--control form-two">
                                     <option value="daily_batch" @selected($currentMode === 'daily_batch')>@lang('Daily Batch (whatsml Anti-Ban)')</option>
                                     <option value="sequence" @selected($currentMode === 'sequence')>@lang('Multi-Step Timed Sequence')</option>
                                 </select>
@@ -83,7 +83,7 @@
                         <div class="col-md-6 d-flex align-items-center pt-md-4">
                             <div class="form-check form-switch">
                                 <input type="hidden" name="is_device_rotation" value="0">
-                                <input class="form-check-input" type="checkbox" id="waDripDeviceRotSwitch" name="is_device_rotation" value="1" @checked($isRotation)>
+                                <input class="form-check-input" type="checkbox" id="waDripDeviceRotSwitch" data-wa-el="dev-rot-switch" name="is_device_rotation" value="1" @checked($isRotation)>
                                 <label class="form-check-label fw-semibold" for="waDripDeviceRotSwitch">
                                     @lang('Enable Multi-Device Round-Robin Rotation')
                                 </label>
@@ -189,10 +189,10 @@
                         </div>
 
                         <div id="waMsg1TemplateWrap" class="{{ $msgSourceMode === 'template' ? '' : 'd-none' }}">
-                            <input type="hidden" name="message_type" value="template" id="waMsg1TplTypeInput" {{ $msgSourceMode === 'template' ? '' : 'disabled' }}>
+                            <input type="hidden" name="message_type" value="template" id="waMsg1TplTypeInput" data-wa-el="msg1-tpl-type" {{ $msgSourceMode === 'template' ? '' : 'disabled' }}>
                             <div class="form-group mb-0">
                                 <label class="label-two">@lang('Select Active Template')*</label>
-                                <select name="template_id" id="waDripTemplateSelect" class="form--control form-two" {{ $msgSourceMode === 'template' ? '' : 'disabled' }}>
+                                <select name="template_id" id="waDripTemplateSelect" data-wa-el="msg1-tpl-select" class="form--control form-two" {{ $msgSourceMode === 'template' ? '' : 'disabled' }}>
                                     <option value="">@lang('-- Choose Template --')</option>
                                     @foreach ($templates as $tpl)
                                         <option value="{{ $tpl->id }}" @selected(old('template_id', $drip->template_id) == $tpl->id)>
@@ -204,7 +204,7 @@
                         </div>
 
                         <div id="waMsg1RotationWrap" class="{{ $msgSourceMode === 'template_rotation' ? '' : 'd-none' }}">
-                            <input type="hidden" name="message_type" value="template_rotation" id="waMsg1RotTypeInput" {{ $msgSourceMode === 'template_rotation' ? '' : 'disabled' }}>
+                            <input type="hidden" name="message_type" value="template_rotation" id="waMsg1RotTypeInput" data-wa-el="msg1-rot-type" {{ $msgSourceMode === 'template_rotation' ? '' : 'disabled' }}>
                             <label class="label-two">@lang('Pick Multiple Templates to Rotate Round-Robin')*</label>
                             <div class="row g-2">
                                 @forelse ($templates as $tpl)
@@ -231,7 +231,7 @@
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <div class="form-check form-switch mb-0">
                             <input type="hidden" name="has_second_message" value="0">
-                            <input class="form-check-input" type="checkbox" id="waDripSecondSwitch" name="has_second_message" value="1" @checked($hasSecond)>
+                            <input class="form-check-input" type="checkbox" id="waDripSecondSwitch" data-wa-el="sec-switch" name="has_second_message" value="1" @checked($hasSecond)>
                             <label class="form-check-label fw-semibold" for="waDripSecondSwitch">
                                 @lang('Send Immediate 2nd Follow-up Message (2-4s after Msg #1)')
                             </label>
@@ -255,10 +255,10 @@
                         </div>
 
                         <div id="waMsg2TemplateWrap" class="{{ $secSourceMode === 'template' ? '' : 'd-none' }}">
-                            <input type="hidden" name="second_message_type" value="template" id="waMsg2TplTypeInput" {{ ($hasSecond && $secSourceMode === 'template') ? '' : 'disabled' }}>
+                            <input type="hidden" name="second_message_type" value="template" id="waMsg2TplTypeInput" data-wa-el="msg2-tpl-type" {{ ($hasSecond && $secSourceMode === 'template') ? '' : 'disabled' }}>
                             <div class="form-group mb-0">
                                 <label class="label-two">@lang('Follow-up Template')*</label>
-                                <select name="second_template_id" id="waDripSecTemplateSelect" class="form--control form-two" {{ ($hasSecond && $secSourceMode === 'template') ? '' : 'disabled' }}>
+                                <select name="second_template_id" id="waDripSecTemplateSelect" data-wa-el="msg2-tpl-select" class="form--control form-two" {{ ($hasSecond && $secSourceMode === 'template') ? '' : 'disabled' }}>
                                     <option value="">@lang('-- Choose Follow-up Template --')</option>
                                     @foreach ($templates as $tpl)
                                         <option value="{{ $tpl->id }}" @selected(old('second_template_id', $drip->second_template_id) == $tpl->id)>
@@ -274,7 +274,7 @@
 
             {{-- MULTI-STEP TIMED SEQUENCE --}}
             <div id="waDripSequenceSection" class="{{ $currentMode === 'sequence' ? '' : 'd-none' }}">
-                <input type="hidden" name="message_type" value="text" id="waSeqDummyMsgType" {{ $currentMode === 'sequence' ? '' : 'disabled' }}>
+                <input type="hidden" name="message_type" value="text" id="waSeqDummyMsgType" data-wa-el="seq-dummy-type" {{ $currentMode === 'sequence' ? '' : 'disabled' }}>
                 <div class="card custom--card mb-4">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h6 class="mb-0"><i class="las la-stream text--base me-1"></i> @lang('Timed Follow-up Sequence Steps')</h6>
@@ -307,7 +307,7 @@
                                         </select>
                                     </div>
                                     <div class="col-12">
-                                        <label class="label-two fs-12">@lang('Fallback Message (supports {{name}}, {{phone}})')</label>
+                                        <label class="label-two fs-12">{{ __('Fallback Message (supports') }} @{{name}}, @{{phone}})</label>
                                         <textarea name="steps[{{ $sIdx }}][message]" rows="2" class="form--control form-two"
                                             {{ $currentMode === 'sequence' ? '' : 'disabled' }}>{{ $step['message'] ?? '' }}</textarea>
                                     </div>
@@ -350,35 +350,31 @@
 @push('script')
 <script>
     (function () {
+        const formRoot = document.getElementById('waDripForm');
+        if (!formRoot) return;
+        const q = role => formRoot.querySelector(`[data-wa-el="${role}"]`);
+
         const templatesMap = @json($templatesJson);
         let msg1Mode = @json($msgSourceMode);
         let msg2Mode = @json($secSourceMode);
 
-        const modeSel = document.getElementById('waDripModeSelect');
+        const modeSel = q('drip-mode');
         const dailySec = document.getElementById('waDripDailyMessageSection');
         const seqSec = document.getElementById('waDripSequenceSection');
-        const seqDummyType = document.getElementById('waSeqDummyMsgType');
+        const seqDummyType = q('seq-dummy-type');
 
-        const devRotSwitch = document.getElementById('waDripDeviceRotSwitch');
+        const devRotSwitch = q('dev-rot-switch');
         const singleDevBox = document.getElementById('waDripSingleDeviceBox');
         const multiDevBox = document.getElementById('waDripMultiDeviceBox');
 
-        const secSwitch = document.getElementById('waDripSecondSwitch');
+        const secSwitch = q('sec-switch');
         const secBody = document.getElementById('waDripSecondBody');
         const secModeBtns = document.getElementById('waMsg2ModeBtns');
         const secPreviewWrap = document.getElementById('waDripSecPreviewWrap');
 
-        function toggleBoxInputs(el, enabled) {
-            if (!el) return;
-            el.querySelectorAll('input, select, textarea').forEach(inp => {
-                if (inp.closest('.d-none') && el !== inp.closest('.d-none')) return;
-                inp.disabled = !enabled;
-            });
-        }
-
         function setMsg1Mode(nextMode) {
             msg1Mode = nextMode;
-            document.querySelectorAll('[data-msg1-mode]').forEach(btn => {
+            formRoot.querySelectorAll('[data-msg1-mode]').forEach(btn => {
                 const act = btn.dataset.msg1Mode === nextMode;
                 btn.classList.toggle('btn--base', act);
                 btn.classList.toggle('btn-outline-secondary', !act);
@@ -392,16 +388,19 @@
             tplWrap.classList.toggle('d-none', nextMode !== 'template');
             rotWrap.classList.toggle('d-none', nextMode !== 'template_rotation');
 
-            // Manage inputs disabled state cleanly
-            const isDaily = modeSel.value === 'daily_batch';
-            compWrap.querySelector('[data-wa-type-input]').disabled = !(isDaily && nextMode === 'composer');
+            const isDaily = modeSel && modeSel.value === 'daily_batch';
+            const typeInput1 = compWrap.querySelector('[data-wa-type-input]');
+            if (typeInput1) typeInput1.disabled = !(isDaily && nextMode === 'composer');
             compWrap.querySelectorAll('[data-wa-pane]').forEach(p => {
                 const pActive = !p.classList.contains('d-none') && isDaily && nextMode === 'composer';
                 p.querySelectorAll('input, textarea, select').forEach(i => i.disabled = !pActive);
             });
-            document.getElementById('waMsg1TplTypeInput').disabled = !(isDaily && nextMode === 'template');
-            document.getElementById('waDripTemplateSelect').disabled = !(isDaily && nextMode === 'template');
-            document.getElementById('waMsg1RotTypeInput').disabled = !(isDaily && nextMode === 'template_rotation');
+            const msg1TplType = q('msg1-tpl-type');
+            const msg1TplSel = q('msg1-tpl-select');
+            const msg1RotType = q('msg1-rot-type');
+            if (msg1TplType) msg1TplType.disabled = !(isDaily && nextMode === 'template');
+            if (msg1TplSel) msg1TplSel.disabled = !(isDaily && nextMode === 'template');
+            if (msg1RotType) msg1RotType.disabled = !(isDaily && nextMode === 'template_rotation');
             rotWrap.querySelectorAll('.wa-rot-tpl-chk').forEach(c => c.disabled = !(isDaily && nextMode === 'template_rotation'));
 
             refreshMsg1Preview();
@@ -414,14 +413,14 @@
                 return;
             }
             if (msg1Mode === 'template') {
-                const id = document.getElementById('waDripTemplateSelect').value;
+                const id = q('msg1-tpl-select')?.value;
                 if (id && templatesMap[id] && window.WaWebPhonePreview) {
                     window.WaWebPhonePreview.render('waDripPhonePreview', templatesMap[id]);
                 }
                 return;
             }
             if (msg1Mode === 'template_rotation') {
-                const checked = Array.from(document.querySelectorAll('.wa-rot-tpl-chk:checked')).map(c => c.value);
+                const checked = Array.from(formRoot.querySelectorAll('.wa-rot-tpl-chk:checked')).map(c => c.value);
                 if (checked.length && templatesMap[checked[0]] && window.WaWebPhonePreview) {
                     window.WaWebPhonePreview.render('waDripPhonePreview', templatesMap[checked[0]]);
                 }
@@ -430,8 +429,8 @@
 
         function setMsg2Mode(nextMode) {
             msg2Mode = nextMode;
-            const enabled = secSwitch.checked && modeSel.value === 'daily_batch';
-            document.querySelectorAll('[data-msg2-mode]').forEach(btn => {
+            const enabled = Boolean(secSwitch?.checked) && modeSel?.value === 'daily_batch';
+            formRoot.querySelectorAll('[data-msg2-mode]').forEach(btn => {
                 const act = btn.dataset.msg2Mode === nextMode;
                 btn.classList.toggle('btn--base', act);
                 btn.classList.toggle('btn-outline-secondary', !act);
@@ -442,16 +441,19 @@
             compWrap.classList.toggle('d-none', nextMode !== 'composer');
             tplWrap.classList.toggle('d-none', nextMode !== 'template');
 
-            compWrap.querySelector('[data-wa-type-input]').disabled = !(enabled && nextMode === 'composer');
+            const typeInput2 = compWrap.querySelector('[data-wa-type-input]');
+            if (typeInput2) typeInput2.disabled = !(enabled && nextMode === 'composer');
             compWrap.querySelectorAll('[data-wa-pane]').forEach(p => {
                 const pActive = !p.classList.contains('d-none') && enabled && nextMode === 'composer';
                 p.querySelectorAll('input, textarea, select').forEach(i => i.disabled = !pActive);
             });
-            document.getElementById('waMsg2TplTypeInput').disabled = !(enabled && nextMode === 'template');
-            document.getElementById('waDripSecTemplateSelect').disabled = !(enabled && nextMode === 'template');
+            const msg2TplType = q('msg2-tpl-type');
+            const msg2TplSel = q('msg2-tpl-select');
+            if (msg2TplType) msg2TplType.disabled = !(enabled && nextMode === 'template');
+            if (msg2TplSel) msg2TplSel.disabled = !(enabled && nextMode === 'template');
 
             if (nextMode === 'template') {
-                const id = document.getElementById('waDripSecTemplateSelect').value;
+                const id = msg2TplSel?.value;
                 if (id && templatesMap[id] && window.WaWebPhonePreview) {
                     window.WaWebPhonePreview.render('waDripSecPreview', templatesMap[id]);
                 }
@@ -461,11 +463,11 @@
         }
 
         function syncEngineMode() {
-            const isDaily = modeSel.value === 'daily_batch';
-            dailySec.classList.toggle('d-none', !isDaily);
-            seqSec.classList.toggle('d-none', isDaily);
-            seqDummyType.disabled = isDaily;
-            seqSec.querySelectorAll('.wa-seq-step-row input, .wa-seq-step-row select, .wa-seq-step-row textarea')
+            const isDaily = !modeSel || modeSel.value === 'daily_batch';
+            dailySec?.classList.toggle('d-none', !isDaily);
+            seqSec?.classList.toggle('d-none', isDaily);
+            if (seqDummyType) seqDummyType.disabled = isDaily;
+            seqSec?.querySelectorAll('.wa-seq-step-row input, .wa-seq-step-row select, .wa-seq-step-row textarea')
                 .forEach(el => el.disabled = isDaily);
 
             setMsg1Mode(msg1Mode);
@@ -473,36 +475,38 @@
         }
 
         function syncSecondSection() {
-            const show = secSwitch.checked && modeSel.value === 'daily_batch';
-            secBody.classList.toggle('d-none', !secSwitch.checked);
-            secModeBtns.classList.toggle('d-none', !secSwitch.checked);
-            secPreviewWrap.classList.toggle('d-none', !show);
+            const checked = Boolean(secSwitch?.checked);
+            const show = checked && modeSel?.value === 'daily_batch';
+            secBody?.classList.toggle('d-none', !checked);
+            secModeBtns?.classList.toggle('d-none', !checked);
+            secPreviewWrap?.classList.toggle('d-none', !show);
             setMsg2Mode(msg2Mode);
         }
 
-        devRotSwitch.addEventListener('change', () => {
+        devRotSwitch?.addEventListener('change', () => {
             const rot = devRotSwitch.checked;
-            singleDevBox.classList.toggle('d-none', rot);
-            multiDevBox.classList.toggle('d-none', !rot);
+            singleDevBox?.classList.toggle('d-none', rot);
+            multiDevBox?.classList.toggle('d-none', !rot);
         });
 
-        modeSel.addEventListener('change', syncEngineMode);
-        secSwitch.addEventListener('change', syncSecondSection);
+        modeSel?.addEventListener('change', syncEngineMode);
+        secSwitch?.addEventListener('change', syncSecondSection);
 
-        document.querySelectorAll('[data-msg1-mode]').forEach(btn => {
+        formRoot.querySelectorAll('[data-msg1-mode]').forEach(btn => {
             btn.addEventListener('click', () => setMsg1Mode(btn.dataset.msg1Mode));
         });
-        document.querySelectorAll('[data-msg2-mode]').forEach(btn => {
+        formRoot.querySelectorAll('[data-msg2-mode]').forEach(btn => {
             btn.addEventListener('click', () => setMsg2Mode(btn.dataset.msg2Mode));
         });
 
-        document.getElementById('waDripTemplateSelect')?.addEventListener('change', refreshMsg1Preview);
-        document.querySelectorAll('.wa-rot-tpl-chk').forEach(chk => chk.addEventListener('change', refreshMsg1Preview));
-        document.getElementById('waDripSecTemplateSelect')?.addEventListener('change', () => setMsg2Mode('template'));
+        q('msg1-tpl-select')?.addEventListener('change', refreshMsg1Preview);
+        formRoot.querySelectorAll('.wa-rot-tpl-chk').forEach(chk => chk.addEventListener('change', refreshMsg1Preview));
+        q('msg2-tpl-select')?.addEventListener('change', () => setMsg2Mode('template'));
 
         // Sequence step add/remove
         const seqContainer = document.getElementById('waSeqStepsContainer');
         document.getElementById('waAddSeqStepBtn')?.addEventListener('click', () => {
+            if (!seqContainer) return;
             const rows = seqContainer.querySelectorAll('.wa-seq-step-row');
             const idx = rows.length;
             const clone = rows[0].cloneNode(true);
@@ -530,9 +534,11 @@
             });
         });
 
-        document.addEventListener('DOMContentLoaded', () => {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => setTimeout(syncEngineMode, 20));
+        } else {
             setTimeout(syncEngineMode, 20);
-        });
+        }
     })();
 </script>
 @endpush

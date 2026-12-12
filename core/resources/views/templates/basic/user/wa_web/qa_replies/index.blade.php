@@ -163,26 +163,27 @@
             "use strict";
             const storeUrl = @json(route('user.wa_web.qa_replies.store'));
             const modalEl = document.getElementById('qaModal');
+            const $qaForm = $('#qaModalForm');
 
             function syncQaType() {
-                const isTpl = $('#qaMsgTypeSelect').val() === 'template';
+                const isTpl = $qaForm.find('[name="message_type"]').val() === 'template';
                 $('#qaTemplateWrap').toggleClass('d-none', !isTpl);
                 $('#qaAnswerWrap').toggleClass('d-none', isTpl);
-                $('#qaTemplateSelect').prop('required', isTpl);
-                $('#qaAnswerInput').prop('required', !isTpl);
+                $qaForm.find('[name="template_id"]').prop('required', isTpl);
+                $qaForm.find('[name="answer_text"]').prop('required', !isTpl);
             }
-            $('#qaMsgTypeSelect').on('change', syncQaType);
+            $qaForm.find('[name="message_type"]').on('change', syncQaType);
 
             $('#openNewQaBtn').on('click', function() {
                 $('#qaModalTitle').text('Add Q&A Knowledge Entry');
-                $('#qaModalForm').attr('action', storeUrl);
-                $('#qaQuestionInput').val('');
-                $('#qaMatchSelect').val('contains');
-                $('#qaDeviceSelect').val('');
-                $('#qaPriorityInput').val(10);
-                $('#qaMsgTypeSelect').val('text');
-                $('#qaTemplateSelect').val('');
-                $('#qaAnswerInput').val('');
+                $qaForm.attr('action', storeUrl);
+                $qaForm.find('[name="question"]').val('');
+                $qaForm.find('[name="match_type"]').val('contains');
+                $qaForm.find('[name="wa_device_id"]').val('');
+                $qaForm.find('[name="priority"]').val(10);
+                $qaForm.find('[name="message_type"]').val('text');
+                $qaForm.find('[name="template_id"]').val('');
+                $qaForm.find('[name="answer_text"]').val('');
                 syncQaType();
                 new bootstrap.Modal(modalEl).show();
             });
@@ -190,14 +191,14 @@
             $('.editQaBtn').on('click', function() {
                 const btn = $(this);
                 $('#qaModalTitle').text('Edit Q&A Entry');
-                $('#qaModalForm').attr('action', btn.data('action'));
-                $('#qaQuestionInput').val(btn.data('question'));
-                $('#qaMatchSelect').val(btn.data('match'));
-                $('#qaDeviceSelect').val(btn.data('device-id') || '');
-                $('#qaPriorityInput').val(btn.data('priority'));
-                $('#qaMsgTypeSelect').val(btn.data('type'));
-                $('#qaTemplateSelect').val(btn.data('template-id') || '');
-                $('#qaAnswerInput').val(btn.data('answer') || '');
+                $qaForm.attr('action', btn.data('action'));
+                $qaForm.find('[name="question"]').val(btn.data('question'));
+                $qaForm.find('[name="match_type"]').val(btn.data('match'));
+                $qaForm.find('[name="wa_device_id"]').val(btn.data('device-id') || '');
+                $qaForm.find('[name="priority"]').val(btn.data('priority'));
+                $qaForm.find('[name="message_type"]').val(btn.data('type'));
+                $qaForm.find('[name="template_id"]').val(btn.data('template-id') || '');
+                $qaForm.find('[name="answer_text"]').val(btn.data('answer') || '');
                 syncQaType();
                 new bootstrap.Modal(modalEl).show();
             });

@@ -154,7 +154,7 @@
                     <h5 class="modal-title">@lang('Scrape & Export Live WhatsApp Group')</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form action="{{ route('user.wa_web.groups.scrape_export') }}" method="POST" class="no-submit-loader">
+                <form id="scrapeGroupForm" action="{{ route('user.wa_web.groups.scrape_export') }}" method="POST" class="no-submit-loader">
                     @csrf
                     <div class="modal-body">
                         <div class="form-group">
@@ -264,8 +264,9 @@
                 });
             });
 
+            const $scrapeForm = $('#scrapeGroupForm');
             $('#loadDeviceGroupsBtn').on('click', function() {
-                const deviceId = $('#scrapeDeviceSelect').val();
+                const deviceId = $scrapeForm.find('[name="wa_device_id"]').val();
                 if (!deviceId) return;
 
                 const $btn = $(this);
@@ -279,7 +280,7 @@
                             return;
                         }
                         const groups = res.data?.groups || [];
-                        const $sel = $('#scrapeGroupSelect').empty();
+                        const $sel = $scrapeForm.find('[name="group_jid"]').empty();
                         if (!groups.length) {
                             $sel.append('<option value="">@lang("No groups found on this device")</option>');
                             return;
@@ -299,9 +300,10 @@
                     });
             });
             $('.editGroupBtn').on('click', function() {
-                $('#editGroupForm').attr('action', $(this).data('action'));
-                $('#editGroupName').val($(this).data('name'));
-                $('#editGroupDesc').val($(this).data('description') || '');
+                const $editGroupForm = $('#editGroupForm');
+                $editGroupForm.attr('action', $(this).data('action'));
+                $editGroupForm.find('[name="name"]').val($(this).data('name'));
+                $editGroupForm.find('[name="description"]').val($(this).data('description') || '');
                 new bootstrap.Modal(document.getElementById('editGroupModal')).show();
             });
         })(jQuery);

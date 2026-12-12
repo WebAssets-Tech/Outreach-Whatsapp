@@ -33,7 +33,7 @@
                 <table class="table table--responsive--lg">
                     <thead>
                         <tr>
-                            <th style="width:36px;"><input type="checkbox" id="chkAllLeads"></th>
+                            <th style="width:36px;"><input type="checkbox" id="chkAllLeads" data-wa-el="chk-all-leads"></th>
                             <th>@lang('Business Name')</th>
                             <th>@lang('Phone')</th>
                             <th>@lang('Website')</th>
@@ -116,7 +116,7 @@
 
 @push('script')
     <script>
-        document.getElementById('chkAllLeads')?.addEventListener('change', function() {
+        document.querySelector('[data-wa-el="chk-all-leads"]')?.addEventListener('change', function() {
             document.querySelectorAll('.leadChk').forEach(c => c.checked = this.checked);
         });
     </script>

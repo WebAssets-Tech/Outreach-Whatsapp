@@ -14,7 +14,7 @@
         </div>
 
         <div class="dashboard-container__body">
-            <form action="{{ route('user.wa_web.send_message.store') }}" method="POST" enctype="multipart/form-data">
+            <form id="waSingleSendForm" action="{{ route('user.wa_web.send_message.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="row gy-4">
                     <div class="col-lg-7">
@@ -36,7 +36,7 @@
                                     <div class="col-md-6">
                                         <div class="form-group mb-0">
                                             <label class="label-two">@lang('Pick from Web Audience (Optional)')</label>
-                                            <select id="customerPicker" class="form--control form-two select2">
+                                            <select id="customerPicker" data-wa-el="customer-picker" class="form--control form-two select2">
                                                 <option value="">@lang('Select a contact...')</option>
                                                 @foreach ($customers as $c)
                                                     <option value="{{ $c->phone }}" data-name="{{ $c->name }}">{{ __($c->name) }} ({{ $c->phone }})</option>
@@ -120,26 +120,27 @@
     <script>
         (function($) {
             "use strict";
+            const $form = $('#waSingleSendForm');
             const templatesMap = @json($templatesJson);
 
-            $('#customerPicker').on('change', function() {
+            $form.find('[data-wa-el="customer-picker"]').on('change', function() {
                 const opt = $(this).find('option:selected');
                 if ($(this).val()) {
-                    $('#recipientPhoneInput').val($(this).val());
-                    if (opt.data('name')) $('#recipientNameInput').val(opt.data('name'));
+                    $form.find('[name="phone"]').val($(this).val());
+                    if (opt.data('name')) $form.find('[name="recipient_name"]').val(opt.data('name'));
                 }
             });
 
             function applySelectedTemplate() {
-                const tplId = $('#singleTemplatePicker').val();
+                const tplId = $form.find('[name="template_id"]').val();
                 if (tplId && templatesMap[tplId] && window.WaWebRichComposer?.instances?.waSingleSendComposer) {
                     window.WaWebRichComposer.instances.waSingleSendComposer.setTemplate(templatesMap[tplId]);
                 }
             }
 
-            $('#singleTemplatePicker').on('change', applySelectedTemplate);
+            $form.find('[name="template_id"]').on('change', applySelectedTemplate);
 
-            $('#saveAsTemplateChk').on('change', function() {
+            $form.find('[name="save_as_template"]').on('change', function() {
                 $('#saveAsTemplateTitleBox').toggleClass('d-none', !this.checked);
             });
 
